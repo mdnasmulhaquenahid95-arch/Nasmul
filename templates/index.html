@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>নাজমুল - Nazmul Workspace & Social</title>
+    <meta name="description" content="নাজমুল - Nazmul Workspace & Social: নাজমুলের ব্যক্তিগত ওয়ার্কস্পেস ও সোশ্যাল প্ল্যাটফর্ম।">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            color: #1c1e21;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-0">
+
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center space-x-3">
+            <button onclick="toggleMenuDrawer()" class="p-2 hover:bg-gray-100 rounded-full text-gray-700 transition">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+            <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                নাজমুল
+            </h1>
+        </div>
+        
+        <div class="flex items-center space-x-2">
+            <button onclick="switchTab('notifications')" class="relative p-2 hover:bg-gray-100 rounded-full text-gray-700 transition">
+                <i class="fa-solid fa-bell text-xl"></i>
+                <span class="absolute top-1 right-1 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">৩</span>
+            </button>
+            <div onclick="openProfileSwitcherModal()" class="cursor-pointer flex items-center space-x-2 p-1 hover:bg-gray-100 rounded-full transition">
+                <img id="header-user-avatar" src="https://placehold.co/40x40/3b82f6/ffffff?text=N" class="w-9 h-9 rounded-full object-cover border-2 border-blue-500" alt="Profile">
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu Drawer -->
+    <div id="menu-drawer" class="fixed inset-0 z-50 bg-black/50 hidden transition-opacity opacity-0" onclick="toggleMenuDrawer()">
+        <div id="drawer-content" class="absolute left-0 top-0 bottom-0 w-80 bg-white shadow-2xl p-5 flex flex-col transform -translate-x-full transition-transform duration-300" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between pb-4 border-b border-gray-200">
+                <div class="flex items-center space-x-3">
+                    <img id="drawer-avatar" src="https://placehold.co/50x50/3b82f6/ffffff?text=N" class="w-12 h-12 rounded-full object-cover border" alt="User">
+                    <div>
+                        <h3 id="drawer-name" class="font-bold text-gray-900">নাজমুল ইসলাম</h3>
+                        <p id="drawer-email" class="text-xs text-gray-500">nazmul@example.com</p>
+                    </div>
+                </div>
+                <button onclick="toggleMenuDrawer()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="py-4 border-b border-gray-200">
+                <button onclick="openProfileSwitcherModal(); toggleMenuDrawer();" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-users"></i>
+                    <span>প্রোফাইল পরিবর্তন বা নতুন যোগ করুন</span>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto py-4 space-y-2">
+                <a href="#" onclick="switchTab('home'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
+                    <i class="fa-solid fa-house text-blue-600 w-6"></i><span>হোম পেজ</span>
+                </a>
+                <a href="#" onclick="switchTab('profile'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
+                    <i class="fa-solid fa-user text-purple-600 w-6"></i><span>আমার ফেসবুক প্রোফাইল</span>
+                </a>
+                <a href="#" onclick="switchTab('ai-creator'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
+                    <i class="fa-solid fa-wand-magic-sparkles text-pink-600 w-6"></i><span>AI ক্রিয়েটর স্টুডিও</span>
+                </a>
+                <a href="#" onclick="switchTab('chat'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
+                    <i class="fa-solid fa-comments text-amber-600 w-6"></i><span>মেসেজিং চ্যাট</span>
+                </a>
+                <a href="#" onclick="switchTab('notifications'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
+                    <i class="fa-solid fa-bell text-red-600 w-6"></i><span>বিজ্ঞপ্তি সমূহ</span>
+                </a>
+            </div>
+
+            <div class="pt-4 border-t border-gray-200 text-center text-xs text-gray-400">
+                নাজমুল পাইথন প্ল্যাটফর্ম v2.5 &copy; ২০২৬
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-1 max-w-4xl w-full mx-auto p-3 md:p-6 mb-16">
+
+        <!-- TAB 1: HOME -->
+        <div id="tab-home" class="space-y-6">
+            <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-3xl p-5 shadow-lg flex items-center justify-between">
+                <div>
+                    <span class="text-xs uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">আজকের আপডেট</span>
+                    <h2 class="text-2xl font-bold mt-2">ঢাকা, বাংলাদেশ</h2>
+                    <p class="text-sm opacity-90 mt-1">{{ weather }}</p>
+                </div>
+                <div class="text-right">
+                    <i class="fa-solid fa-cloud-sun text-5xl opacity-90"></i>
+                    <p id="current-date" class="text-xs mt-2 opacity-85 font-medium"></p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-xl border border-gray-100 flex flex-col items-center">
+                <h2 class="text-3xl font-bold mb-6 bg-gradient-to-r from-blue-600 via-red-500 to-yellow-500 bg-clip-text text-transparent">
+                    নাজমুল সার্চ
+                </h2>
+                <div class="w-full relative flex items-center">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 text-gray-400 text-lg"></i>
+                    <input type="text" id="main-search-input" placeholder="কী খুঁজতে চান এখানে লিখুন..." class="w-full pl-12 pr-24 py-4 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 transition shadow-inner">
+                    <div class="absolute right-3 flex items-center space-x-2">
+                        <button onclick="triggerMicSearch()" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"><i class="fa-solid fa-microphone text-lg"></i></button>
+                        <button onclick="triggerCameraSearch()" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"><i class="fa-solid fa-camera text-lg"></i></button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-4 justify-center">
+                    <button onclick="quickSearch('সর্বশেষ খবর')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">📰 সর্বশেষ খবর</button>
+                    <button onclick="quickSearch('প্রযুক্তি ট্রেন্ড')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">💻 প্রযুক্তি</button>
+                    <button onclick="quickSearch('এআই অ্যাসিস্ট্যান্ট')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">🤖 এআই চ্যাট</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: PROFILE -->
+        <div id="tab-profile" class="space-y-6 hidden">
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="relative h-48 md:h-72 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">
+                    <img id="profile-cover-img" src="https://placehold.co/1200x400/3b82f6/ffffff?text=Nazmul+Cover" class="w-full h-full object-cover" alt="Cover">
+                </div>
+                <div class="px-6 pb-6 relative">
+                    <div class="flex flex-col md:flex-row items-center md:items-end justify-between -mt-16 md:-mt-20 mb-4 space-y-4 md:space-y-0">
+                        <div class="flex flex-col md:flex-row items-center md:items-end space-y-3 md:space-y-0 md:space-x-5 text-center md:text-left">
+                            <img id="profile-avatar-img" src="https://placehold.co/150x150/3b82f6/ffffff?text=Nazmul" class="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-white shadow-lg bg-white" alt="Avatar">
+                            <div>
+                                <h2 id="profile-display-name" class="text-2xl font-bold text-gray-900">নাজমুল ইসলাম</h2>
+                                <p id="profile-display-bio" class="text-sm text-gray-500 mt-1">সফটওয়্যার ইঞ্জিনিয়ার ও টেক অ্যান্থুসিয়াস্ট 🚀</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: AI CREATOR -->
+        <div id="tab-ai-creator" class="space-y-6 hidden">
+            <div class="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-3xl p-6 shadow-lg">
+                <span class="bg-white/20 text-xs font-semibold px-3 py-1 rounded-full uppercase">এডভান্সড এআই</span>
+                <h2 class="text-2xl font-bold mt-2">নাজমুল ক্রিয়েটর স্টুডিও</h2>
+                <p class="text-sm opacity-90 mt-1">কৃত্রিম বুদ্ধিমত্তা ব্যবহার করে কন্টেন্ট, লেখা এবং আকর্ষণীয় ছবি তৈরি করুন।</p>
+            </div>
+        </div>
+
+        <!-- TAB 4: CHAT -->
+        <div id="tab-chat" class="space-y-4 hidden">
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100">
+                <h2 class="text-xl font-bold text-gray-900 mb-3">মেসেজিং ও চ্যাট</h2>
+            </div>
+        </div>
+
+        <!-- TAB 5: NOTIFICATIONS -->
+        <div id="tab-notifications" class="space-y-4 hidden">
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">বিজ্ঞপ্তি সমূহ</h2>
+            </div>
+        </div>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 px-4 py-2 flex items-center justify-around shadow-lg">
+        <button onclick="switchTab('home')" id="nav-btn-home" class="flex flex-col items-center text-blue-600 transition"><i class="fa-solid fa-house text-xl"></i><span class="text-[10px] mt-1 font-semibold">হোম</span></button>
+        <button onclick="switchTab('ai-creator')" id="nav-btn-ai-creator" class="flex flex-col items-center text-gray-500 hover:text-blue-600 transition"><i class="fa-solid fa-wand-magic-sparkles text-xl"></i><span class="text-[10px] mt-1 font-medium">এআই স্টুডিও</span></button>
+        <button onclick="switchTab('profile')" id="nav-btn-profile" class="flex flex-col items-center text-gray-500 hover:text-blue-600 transition"><i class="fa-solid fa-user text-xl"></i><span class="text-[10px] mt-1 font-medium">প্রোফাইল</span></button>
+    </nav>
+
+    <script>
+        function switchTab(tabName) {
+            const tabs = ['home', 'profile', 'ai-creator', 'chat', 'notifications'];
+            tabs.forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                if (el) el.classList.add('hidden');
+            });
+            const activeEl = document.getElementById(`tab-${tabName}`);
+            if (activeEl) activeEl.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMenuDrawer() {
+            const drawer = document.getElementById('menu-drawer');
+            const content = document.getElementById('drawer-content');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                setTimeout(() => { drawer.classList.remove('opacity-0'); content.classList.remove('-translate-x-full'); }, 10);
+            } else {
+                drawer.classList.add('opacity-0');
+                content.classList.add('-translate-x-full');
+                setTimeout(() => drawer.classList.add('hidden'), 300);
+            }
+        }
+
+        // Live Search & AI Query function handled via Python Backend
+        async function quickSearch(query) {
+            document.getElementById('main-search-input').value = query;
+            try {
+                let response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+                let data = await response.json();
+                alert("AI & Search Update: " + data.result);
+            } catch (error) {
+                console.log("Error:", error);
+            }
+        }
+
+        function triggerMicSearch() { alert('ভয়েস সার্চ চালু হচ্ছে...'); }
+        function triggerCameraSearch() { alert('ক্যামেরা স্ক্যানার চালু হচ্ছে...'); }
+        function openProfileSwitcherModal() { alert('প্রোফাইল সুইচিং অপশন...'); }
+        function openEditProfileModal() { alert('প্রোফাইল এডিট উইন্ডো...'); }
+
+        window.onload = function() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString('bn-BD', options);
+        }
+    </script>
+</body>
+</html>
