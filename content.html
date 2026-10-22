@@ -1,0 +1,456 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nasmul Social & AI Platform</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-gray-800 border-b border-gray-700 sticky top-0 z-40 px-4 py-2 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <button id="menuBtn" class="text-gray-300 hover:text-white"><i class="fas fa-bars text-xl"></i></button>
+            <h1 class="text-xl font-bold bg-gradient-to-r from-blue-500 to-indigo-500 bg-clip-text text-transparent">Nasmul</h1>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="flex-1 max-w-xl mx-4 relative">
+            <div class="flex items-center bg-gray-700 rounded-full px-3 py-1.5 border border-gray-600 focus-within:border-blue-500">
+                <i class="fas fa-search text-gray-400 mr-2"></i>
+                <input type="text" id="searchInput" placeholder="Search videos, posts, songs, poems..." class="bg-transparent w-full text-sm outline-none text-white">
+                <button onclick="startVoiceSearch()" title="Voice Search" class="text-gray-400 hover:text-blue-400 mx-1.5"><i class="fas fa-microphone"></i></button>
+                <button onclick="openCameraModal()" title="Camera Search" class="text-gray-400 hover:text-blue-400 mx-1.5"><i class="fas fa-camera"></i></button>
+                <label for="fileUpload" class="text-gray-400 hover:text-blue-400 mx-1.5 cursor-pointer" title="Upload Media"><i class="fas fa-plus"></i></label>
+                <input type="file" id="fileUpload" class="hidden" onchange="handleFileUpload(event)">
+            </div>
+        </div>
+
+        <!-- Header Controls -->
+        <div class="flex items-center space-x-4">
+            <button onclick="toggleNotifications()" class="relative text-gray-300 hover:text-white">
+                <i class="fas fa-bell text-lg"></i>
+                <span id="notifBadge" class="absolute -top-1 -right-1 bg-red-500 text-xs px-1 rounded-full">2</span>
+            </button>
+            <div class="relative">
+                <button onclick="toggleAccountMenu()" class="flex items-center space-x-2 focus:outline-none">
+                    <img id="headerAvatar" src="https://placehold.co/100x100/3b82f6/ffffff?text=N" class="w-8 h-8 rounded-full border border-blue-500 object-cover">
+                </button>
+                <!-- Account Dropdown -->
+                <div id="accountDropdown" class="hidden absolute right-0 mt-2 w-56 bg-gray-800 rounded-lg shadow-xl border border-gray-700 py-2 z-50">
+                    <a href="#" onclick="showSection('profile')" class="block px-4 py-2 text-sm hover:bg-gray-700"><i class="fas fa-user mr-2"></i> Profile & Cover</a>
+                    <a href="#" onclick="openModal('languageModal')" class="block px-4 py-2 text-sm hover:bg-gray-700"><i class="fas fa-language mr-2"></i> Select Language</a>
+                    <a href="#" onclick="openModal('authModal')" class="block px-4 py-2 text-sm hover:bg-gray-700"><i class="fas fa-user-plus mr-2"></i> Add Account</a>
+                    <hr class="border-gray-700 my-1">
+                    <button onclick="logout()" class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700"><i class="fas fa-sign-out-alt mr-2"></i> Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="w-64 bg-gray-800 border-r border-gray-700 flex flex-col p-3 space-y-2 text-sm hidden md:block">
+            <button onclick="showSection('feed')" class="flex items-center space-x-3 p-2.5 rounded-lg hover:bg-gray-700 text-blue-400 font-semibold"><i class="fas fa-home text-lg"></i><span>Feed & Social</span></button>
+            <button onclick="showSection('aiStudio')" class="flex items-center space-x-3 p-2.5 rounded-lg hover:bg-gray-700 text-purple-400 font-semibold"><i class="fas fa-robot text-lg"></i><span>Nasmul AI Studio</span></button>
+            <button onclick="showSection('reels')" class="flex items-center space-x-3 p-2.5 rounded-lg hover:bg-gray-700 text-pink-400"><i class="fas fa-film text-lg"></i><span>Reels & Short Videos</span></button>
+            <button onclick="showSection('chat')" class="flex items-center space-x-3 p-2.5 rounded-lg hover:bg-gray-700 text-green-400"><i class="fas fa-comments text-lg"></i><span>Nasmul Messenger</span></button>
+            <button onclick="showSection('profile')" class="flex items-center space-x-3 p-2.5 rounded-lg hover:bg-gray-700 text-yellow-400"><i class="fas fa-user-circle text-lg"></i><span>My Profile</span></button>
+            <button onclick="openModal('draftsModal')" class="flex items-center space-x-3 p-2.5 rounded-lg hover:bg-gray-700 text-gray-400"><i class="fas fa-file-alt text-lg"></i><span>Drafts & Offline</span></button>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto p-4 hide-scrollbar">
+
+            <!-- FEED SECTION -->
+            <section id="feedSection" class="max-w-2xl mx-auto space-y-4">
+                
+                <!-- Create Post Card -->
+                <div class="bg-gray-800 rounded-xl p-4 border border-gray-700 shadow">
+                    <div class="flex space-x-3">
+                        <img src="https://placehold.co/100x100/3b82f6/ffffff?text=N" class="w-10 h-10 rounded-full">
+                        <textarea id="postContent" placeholder="Share photos, videos, poems, or stories..." class="w-full bg-gray-700 rounded-lg p-2.5 text-sm outline-none resize-none border border-gray-600 focus:border-blue-500 h-20"></textarea>
+                    </div>
+                    <div class="flex items-center justify-between mt-3 pt-2 border-t border-gray-700 text-xs">
+                        <div class="flex space-x-3 text-gray-400">
+                            <label class="cursor-pointer hover:text-blue-400"><i class="fas fa-image mr-1"></i> Photo<input type="file" class="hidden" accept="image/*"></label>
+                            <label class="cursor-pointer hover:text-green-400"><i class="fas fa-video mr-1"></i> Video<input type="file" class="hidden" accept="video/*"></label>
+                            <button onclick="addPostCategory('Poem')" class="hover:text-yellow-400"><i class="fas fa-feather mr-1"></i> Poem</button>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="saveDraft()" class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg text-gray-300">Draft</button>
+                            <button onclick="publishPost()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-1.5 rounded-lg font-semibold">Publish</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed Filter Tabs -->
+                <div class="flex space-x-2 border-b border-gray-700 pb-2 overflow-x-auto text-sm hide-scrollbar">
+                    <button class="bg-blue-600 px-3 py-1 rounded-full text-white">All Posts</button>
+                    <button class="bg-gray-800 px-3 py-1 rounded-full text-gray-300 hover:bg-gray-700">Short Videos</button>
+                    <button class="bg-gray-800 px-3 py-1 rounded-full text-gray-300 hover:bg-gray-700">Poems</button>
+                    <button class="bg-gray-800 px-3 py-1 rounded-full text-gray-300 hover:bg-gray-700">Stories</button>
+                    <button class="bg-gray-800 px-3 py-1 rounded-full text-gray-300 hover:bg-gray-700">Songs</button>
+                </div>
+
+                <!-- Sample Feed Items -->
+                <div id="postsFeed" class="space-y-4">
+                    <!-- Dynamic Post Item -->
+                    <div class="bg-gray-800 rounded-xl p-4 border border-gray-700 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <img src="https://placehold.co/100x100/10b981/ffffff?text=A" class="w-9 h-9 rounded-full">
+                                <div>
+                                    <h4 class="text-sm font-semibold">Anisur Rahman</h4>
+                                    <span class="text-xs text-gray-400">2 hrs ago • Public</span>
+                                </div>
+                            </div>
+                            <button class="text-gray-400 hover:text-white"><i class="fas fa-ellipsis-h"></i></button>
+                        </div>
+                        <p class="text-sm">Welcome to Nasmul Platform! Check out our new video player and AI Studio integrated directly inside.</p>
+                        <!-- Media Container -->
+                        <div class="relative bg-black rounded-lg overflow-hidden group">
+                            <img src="https://placehold.co/600x350/1e293b/ffffff?text=Click+to+Play+Video" class="w-full h-64 object-cover">
+                            <button onclick="openMediaPlayer('Demo Video', 'https://www.w3schools.com/html/mov_bbb.mp4')" class="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/20 text-white text-4xl">
+                                <i class="fas fa-play-circle"></i>
+                            </button>
+                        </div>
+                        <!-- Post Engagement -->
+                        <div class="flex items-center justify-between pt-2 border-t border-gray-700 text-xs text-gray-400">
+                            <button onclick="reactPost(this)" class="hover:text-blue-400 flex items-center space-x-1"><i class="far fa-thumbs-up"></i><span>Like (12)</span></button>
+                            <button onclick="toggleComments(this)" class="hover:text-green-400 flex items-center space-x-1"><i class="far fa-comment"></i><span>Comment (4)</span></button>
+                            <button onclick="sharePost()" class="hover:text-yellow-400 flex items-center space-x-1"><i class="fas fa-share"></i><span>Share</span></button>
+                            <button onclick="reportPost()" class="hover:text-red-400 flex items-center space-x-1"><i class="fas fa-flag"></i><span>Report</span></button>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- AI STUDIO SECTION -->
+            <section id="aiStudioSection" class="hidden max-w-4xl mx-auto h-full flex flex-col space-y-3">
+                <div class="bg-gray-800 p-3 rounded-xl border border-gray-700 flex justify-between items-center">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-robot text-purple-400 text-xl"></i>
+                        <h2 class="font-bold text-lg">Nasmul AI Studio</h2>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="newAiTab()" class="bg-purple-600 text-xs px-2.5 py-1.5 rounded-lg hover:bg-purple-500"><i class="fas fa-plus mr-1"></i>New Chat</button>
+                        <button onclick="triggerScreenShare()" class="bg-gray-700 text-xs px-2.5 py-1.5 rounded-lg hover:bg-gray-600"><i class="fas fa-desktop mr-1"></i>Screen Share</button>
+                    </div>
+                </div>
+
+                <!-- AI Output Chat Container -->
+                <div id="aiChatBox" class="flex-1 bg-gray-800/50 rounded-xl border border-gray-700 p-4 overflow-y-auto space-y-3 min-h-[350px]">
+                    <div class="bg-gray-700/60 p-3 rounded-lg max-w-lg text-sm">
+                        <span class="font-bold text-purple-400 block mb-1">Nasmul AI</span>
+                        Hello! I am Nasmul AI assistant, created by Najmul. I can generate code, analyze prompts, convert URLs into prompts, and answer questions.
+                    </div>
+                </div>
+
+                <!-- AI Tools & Prompt Input -->
+                <div class="bg-gray-800 p-3 rounded-xl border border-gray-700 space-y-2">
+                    <div class="flex items-center space-x-2 text-xs">
+                        <input type="text" id="urlPromptInput" placeholder="Paste Image/Video URL to extract prompt..." class="flex-1 bg-gray-700 px-2.5 py-1 rounded outline-none text-white border border-gray-600">
+                        <button onclick="extractPromptFromUrl()" class="bg-indigo-600 px-3 py-1 rounded hover:bg-indigo-500">Extract Prompt</button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="aiQuery" placeholder="Ask Nasmul AI anything..." class="flex-1 bg-gray-700 px-3 py-2 rounded-lg outline-none text-sm border border-gray-600 focus:border-purple-500">
+                        <button onclick="sendAiMessage()" class="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded-lg"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- USER PROFILE SECTION -->
+            <section id="profileSection" class="hidden max-w-3xl mx-auto space-y-4">
+                <div class="bg-gray-800 rounded-xl overflow-hidden border border-gray-700">
+                    <div class="relative h-48 bg-gray-700">
+                        <img id="coverPhoto" src="https://placehold.co/1000x300/1e293b/ffffff?text=Cover+Photo" class="w-full h-full object-cover">
+                        <label class="absolute bottom-2 right-2 bg-gray-900/80 p-2 rounded-full cursor-pointer text-xs hover:bg-black"><i class="fas fa-camera"></i><input type="file" class="hidden" onchange="updateCover(event)"></label>
+                    </div>
+                    <div class="p-4 relative flex justify-between items-end">
+                        <div class="flex items-end space-x-4">
+                            <div class="relative -mt-16">
+                                <img id="profileAvatar" src="https://placehold.co/100x100/3b82f6/ffffff?text=N" class="w-24 h-24 rounded-full border-4 border-gray-800 object-cover">
+                                <label class="absolute bottom-0 right-0 bg-blue-600 p-1.5 rounded-full cursor-pointer text-xs"><i class="fas fa-pen"></i><input type="file" class="hidden" onchange="updateAvatar(event)"></label>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-bold">Najmul User</h2>
+                                <p class="text-xs text-gray-400">@najmul • 120 Followers</p>
+                            </div>
+                        </div>
+                        <button onclick="saveProfileBio()" class="bg-blue-600 text-xs px-3 py-1.5 rounded-lg hover:bg-blue-500">Save Profile</button>
+                    </div>
+                    <div class="px-4 pb-4">
+                        <label class="text-xs text-gray-400 block mb-1">Bio (Up to 350 characters):</label>
+                        <textarea id="userBio" maxlength="350" class="w-full bg-gray-700 rounded-lg p-2 text-xs text-gray-200 outline-none resize-none border border-gray-600 h-16" placeholder="Write your bio here..."></textarea>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- VIDMATE-STYLE MEDIA PLAYER MODAL -->
+    <div id="mediaPlayerModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
+        <div class="bg-gray-800 rounded-xl max-w-2xl w-full overflow-hidden border border-gray-700 flex flex-col">
+            <div class="p-3 bg-gray-900 flex justify-between items-center text-sm">
+                <span id="mediaTitle" class="font-bold truncate">VidMate Style Player</span>
+                <button onclick="closeModal('mediaPlayerModal')" class="text-gray-400 hover:text-white"><i class="fas fa-times text-lg"></i></button>
+            </div>
+            
+            <div id="videoContainer" class="relative bg-black h-72 flex items-center justify-center group">
+                <video id="mainVideo" class="h-full w-full object-contain" src="https://www.w3schools.com/html/mov_bbb.mp4"></video>
+                <!-- Lock overlay -->
+                <div id="lockOverlay" class="hidden absolute inset-0 bg-black/50 z-20 flex items-center justify-center text-yellow-400 text-2xl"><i class="fas fa-lock"></i></div>
+            </div>
+
+            <!-- Player Controls -->
+            <div class="p-3 bg-gray-900 space-y-2 text-xs">
+                <div class="flex items-center space-x-2">
+                    <span id="currentTime">00:00</span>
+                    <input type="range" id="seekBar" value="0" min="0" max="100" class="flex-1 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    <span id="duration">00:00</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="flex space-x-3 items-center">
+                        <button onclick="togglePlay()" class="text-lg text-blue-400 hover:text-blue-300"><i id="playBtnIcon" class="fas fa-play"></i></button>
+                        <button onclick="toggleAudioOnly()" title="Audio Mode" class="hover:text-yellow-400"><i class="fas fa-music"></i></button>
+                        <button onclick="toggleLock()" title="Lock Controls" class="hover:text-red-400"><i class="fas fa-lock"></i></button>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <label>Speed:</label>
+                        <select onchange="changeSpeed(this.value)" class="bg-gray-800 border border-gray-700 rounded px-1 py-0.5 outline-none">
+                            <option value="0.5">0.5x</option>
+                            <option value="1.0" selected>1.0x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2.0">2.0x</option>
+                        </select>
+                        <button onclick="downloadMedia()" class="bg-green-600 px-2.5 py-1 rounded text-white hover:bg-green-500"><i class="fas fa-download mr-1"></i>Download</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LANGUAGE SELECTION MODAL -->
+    <div id="languageModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-gray-800 rounded-xl p-5 max-w-sm w-full border border-gray-700 space-y-4">
+            <h3 class="font-bold text-lg border-b border-gray-700 pb-2">Select Language / ভাষা বেছে নিন</h3>
+            <div class="space-y-2 max-h-48 overflow-y-auto text-sm">
+                <button onclick="setLanguage('English')" class="w-full text-left p-2 rounded hover:bg-gray-700 flex justify-between"><span>English</span><i class="fas fa-check text-blue-400"></i></button>
+                <button onclick="setLanguage('Bengali')" class="w-full text-left p-2 rounded hover:bg-gray-700">বাংলা (Bengali)</button>
+                <button onclick="setLanguage('Spanish')" class="w-full text-left p-2 rounded hover:bg-gray-700">Español</button>
+                <button onclick="setLanguage('Arabic')" class="w-full text-left p-2 rounded hover:bg-gray-700">العربية</button>
+            </div>
+            <button onclick="closeModal('languageModal')" class="w-full bg-blue-600 py-1.5 rounded font-semibold text-sm">Confirm</button>
+        </div>
+    </div>
+
+    <!-- AUTHENTICATION / OTP MODAL -->
+    <div id="authModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="bg-gray-800 rounded-xl p-5 max-w-md w-full border border-gray-700 space-y-3">
+            <h3 class="font-bold text-lg border-b border-gray-700 pb-2">Create Account / OTP Verification</h3>
+            <div id="authStep1" class="space-y-2 text-xs">
+                <input type="text" placeholder="First & Last Name" class="w-full bg-gray-700 p-2 rounded border border-gray-600 outline-none">
+                <input type="text" placeholder="Email or Phone Number" class="w-full bg-gray-700 p-2 rounded border border-gray-600 outline-none">
+                <input type="password" placeholder="Password (Symbols, numbers, letters)" class="w-full bg-gray-700 p-2 rounded border border-gray-600 outline-none">
+                <button onclick="sendOtpStep()" class="w-full bg-blue-600 py-2 rounded text-white font-semibold mt-2">Send 6-Digit OTP</button>
+            </div>
+            <div id="authStep2" class="hidden space-y-2 text-xs">
+                <p class="text-gray-300">Enter 6-digit OTP code sent to your channel:</p>
+                <input type="text" maxlength="6" placeholder="123456" class="w-full bg-gray-700 p-2 rounded text-center tracking-widest text-lg border border-gray-600 outline-none">
+                <div class="flex justify-between text-gray-400 text-xs">
+                    <span>Expires in: <strong id="timer">02:00</strong></span>
+                    <button onclick="resendOtp()" class="text-blue-400 hover:underline">Resend OTP</button>
+                </div>
+                <button onclick="verifyOtp()" class="w-full bg-green-600 py-2 rounded text-white font-semibold mt-2">Complete Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CAMERA PREVIEW MODAL -->
+    <div id="cameraModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="bg-gray-800 rounded-xl p-4 max-w-md w-full border border-gray-700 space-y-3 text-center">
+            <h3 class="font-bold text-sm">Camera Stream & Visual Search</h3>
+            <div class="bg-black rounded-lg h-48 overflow-hidden flex items-center justify-center">
+                <video id="cameraStream" autoplay playsinline class="h-full w-full object-cover"></video>
+            </div>
+            <div class="flex justify-center space-x-2 text-xs">
+                <button onclick="captureImageSearch()" class="bg-blue-600 px-3 py-1.5 rounded text-white">Capture & Search</button>
+                <button onclick="closeCameraModal()" class="bg-gray-700 px-3 py-1.5 rounded text-gray-300">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APP LOGIC -->
+    <script>
+        // DOM Elements & Variables
+        let currentLanguage = 'English';
+        let mediaVideo = document.getElementById('mainVideo');
+        let timerInterval;
+
+        // View Navigation Switcher
+        function showSection(sectionId) {
+            document.getElementById('feedSection').classList.add('hidden');
+            document.getElementById('aiStudioSection').classList.add('hidden');
+            document.getElementById('profileSection').classList.add('hidden');
+
+            if(sectionId === 'feed') document.getElementById('feedSection').classList.remove('hidden');
+            if(sectionId === 'aiStudio') document.getElementById('aiStudioSection').classList.remove('hidden');
+            if(sectionId === 'profile') document.getElementById('profileSection').classList.remove('hidden');
+        }
+
+        // Modals Toggle
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function toggleAccountMenu() { document.getElementById('accountDropdown').classList.toggle('hidden'); }
+
+        // Voice Search Simulation
+        function startVoiceSearch() {
+            if ('webkitSpeechRecognition' in window) {
+                const recognition = new webkitSpeechRecognition();
+                recognition.onstart = () => alert("Listening... Speak your query.");
+                recognition.onresult = (e) => {
+                    document.getElementById('searchInput').value = e.results[0][0].transcript;
+                };
+                recognition.start();
+            } else {
+                alert("Speech recognition API is simulated/unsupported in this browser context.");
+            }
+        }
+
+        // VidMate Media Player Functions
+        function openMediaPlayer(title, src) {
+            document.getElementById('mediaTitle').innerText = title;
+            mediaVideo.src = src;
+            openModal('mediaPlayerModal');
+            mediaVideo.play();
+            document.getElementById('playBtnIcon').className = 'fas fa-pause';
+        }
+
+        function togglePlay() {
+            if (mediaVideo.paused) {
+                mediaVideo.play();
+                document.getElementById('playBtnIcon').className = 'fas fa-pause';
+            } else {
+                mediaVideo.pause();
+                document.getElementById('playBtnIcon').className = 'fas fa-play';
+            }
+        }
+
+        function changeSpeed(val) { mediaVideo.playbackRate = parseFloat(val); }
+
+        function toggleLock() {
+            let lock = document.getElementById('lockOverlay');
+            lock.classList.toggle('hidden');
+        }
+
+        function toggleAudioOnly() {
+            alert("Audio-only mode activated to save network usage.");
+        }
+
+        function downloadMedia() {
+            alert("Starting download to phone storage...");
+        }
+
+        // AI Studio Logic
+        function sendAiMessage() {
+            let query = document.getElementById('aiQuery').value;
+            if(!query.trim()) return;
+
+            let chatBox = document.getElementById('aiChatBox');
+            chatBox.innerHTML += `<div class="bg-blue-600/40 p-3 rounded-lg max-w-lg ml-auto text-sm"><span class="font-bold text-blue-300 block mb-1">You</span>${query}</div>`;
+            document.getElementById('aiQuery').value = '';
+
+            setTimeout(() => {
+                let response = "I am Nasmul AI. Creator: Najmul. I processed your request successfully.";
+                chatBox.innerHTML += `<div class="bg-gray-700/60 p-3 rounded-lg max-w-lg text-sm"><span class="font-bold text-purple-400 block mb-1">Nasmul AI</span>${response}</div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 600);
+        }
+
+        function extractPromptFromUrl() {
+            let url = document.getElementById('urlPromptInput').value;
+            if(!url) return alert("Please enter a valid media URL.");
+            alert("Prompt extracted: 'Cinematic wide shot, highly detailed digital artwork, 8k resolution'");
+        }
+
+        function triggerScreenShare() {
+            alert("Screen recording initiated securely for Nasmul AI Studio.");
+        }
+
+        // Camera Logic
+        function openCameraModal() {
+            openModal('cameraModal');
+            navigator.mediaDevices?.getUserMedia({ video: true })
+                .then(stream => document.getElementById('cameraStream').srcObject = stream)
+                .catch(err => alert("Camera permission simulation initialized."));
+        }
+
+        function closeCameraModal() {
+            closeModal('cameraModal');
+        }
+
+        function captureImageSearch() {
+            alert("Analyzing captured image for matching posts and videos...");
+            closeCameraModal();
+        }
+
+        // OTP Verification Logic
+        function sendOtpStep() {
+            document.getElementById('authStep1').classList.add('hidden');
+            document.getElementById('authStep2').classList.remove('hidden');
+            let timeLeft = 120;
+            timerInterval = setInterval(() => {
+                let min = Math.floor(timeLeft / 60);
+                let sec = timeLeft % 60;
+                document.getElementById('timer').innerText = `0${min}:${sec < 10 ? '0' : ''}${sec}`;
+                if(timeLeft-- <= 0) clearInterval(timerInterval);
+            }, 1000);
+        }
+
+        function verifyOtp() {
+            alert("Account verified successfully!");
+            closeModal('authModal');
+        }
+
+        function resendOtp() {
+            alert("A new 6-digit OTP has been sent.");
+        }
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            alert("Platform language set to: " + lang);
+            closeModal('languageModal');
+        }
+
+        function logout() {
+            alert("Logged out successfully.");
+        }
+
+        function publishPost() {
+            let txt = document.getElementById('postContent').value;
+            if(!txt) return;
+            alert("Post published successfully!");
+            document.getElementById('postContent').value = '';
+        }
+
+        function saveDraft() {
+            alert("Post saved to drafts memory.");
+        }
+    </script>
+</body>
+</html>
+```
