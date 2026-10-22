@@ -15,11 +15,11 @@
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-0">
 
-    <!-- Language & First Time Onboarding Screen -->
+    <!-- First Time Language Selection Screen -->
     <div id="onboardingScreen" class="fixed inset-0 z-50 bg-gray-900 text-white flex flex-col items-center justify-center p-6 hidden">
         <div class="max-w-md w-full bg-gray-800 rounded-3xl p-6 space-y-5 border border-gray-700 shadow-2xl">
             <h2 class="text-2xl font-bold text-center bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">নাজমুল প্ল্যাটফর্মে স্বাগতম</h2>
-            <p class="text-xs text-gray-300 text-center">আপনার ভাষা নির্বাচন করুন (Select Language):</p>
+            <p class="text-xs text-gray-300 text-center">আপনার পছন্দসই ভাষা নির্বাচন করুন (Select Language):</p>
             <select id="onboardLang" class="w-full p-3 bg-gray-700 rounded-xl text-sm border border-gray-600 outline-none">
                 <option value="bn">বাংলা (Bengali)</option>
                 <option value="en">English</option>
@@ -44,7 +44,7 @@
         <div class="flex items-center space-x-2">
             <button onclick="switchTab('notifications')" class="relative p-2 hover:bg-gray-100 rounded-full text-gray-700 transition">
                 <i class="fa-solid fa-bell text-xl"></i>
-                <span id="notifBadge" class="absolute top-1 right-1 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">১</span>
+                <span id="notifBadge" class="absolute top-1 right-1 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">1</span>
             </button>
             <div onclick="openProfileSwitcherModal()" class="cursor-pointer flex items-center space-x-2 p-1 hover:bg-gray-100 rounded-full transition">
                 <img id="header-user-avatar" src="https://placehold.co/40x40/3b82f6/ffffff?text=N" class="w-9 h-9 rounded-full object-cover border-2 border-blue-500" alt="Profile">
@@ -75,7 +75,7 @@
                 </button>
                 <button onclick="openModal('authModal'); toggleMenuDrawer();" class="w-full bg-green-50 hover:bg-green-100 text-green-700 font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center space-x-2">
                     <i class="fa-solid fa-user-plus"></i>
-                    <span>নতুন একাউন্ট / OTP রেজিস্টার</span>
+                    <span>নতুন একাউন্ট / OTP সাইনআপ</span>
                 </button>
                 <button onclick="downloadAppAPK()" class="w-full bg-purple-50 hover:bg-purple-100 text-purple-700 font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center space-x-2">
                     <i class="fa-solid fa-download"></i>
@@ -102,12 +102,12 @@
             </div>
 
             <div class="pt-4 border-t border-gray-200 text-center text-xs text-gray-400">
-                নাজমুল প্ল্যাটফর্ম v4.0 Unlimited &copy; ২০২৬
+                নাজমুল পাইথন প্ল্যাটফর্ম v4.0 Unlimited &copy; ২০২৬
             </div>
         </div>
     </div>
 
-    <!-- Main Workspace Area -->
+    <!-- Main Workspace -->
     <main class="flex-1 max-w-4xl w-full mx-auto p-3 md:p-6 mb-16">
 
         <!-- TAB 1: HOME PAGE -->
@@ -124,7 +124,7 @@
                 </div>
             </div>
 
-            <!-- Fully Working Search Box -->
+            <!-- Working Real-time Search Box -->
             <div class="bg-white rounded-3xl p-6 shadow-xl border border-gray-100 flex flex-col items-center">
                 <h2 class="text-3xl font-bold mb-6 bg-gradient-to-r from-blue-600 via-red-500 to-yellow-500 bg-clip-text text-transparent">
                     নাজমুল সার্চ
@@ -132,7 +132,7 @@
                 
                 <div class="w-full relative flex items-center">
                     <i class="fa-solid fa-magnifying-glass absolute left-4 text-gray-400 text-lg"></i>
-                    <input type="text" id="main-search-input" onkeyup="executeLiveSearch()" placeholder="কী খুঁজতে চান এখানে লিখুন..." class="w-full pl-12 pr-32 py-4 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 transition shadow-inner">
+                    <input type="text" id="main-search-input" oninput="executeLiveSearch()" placeholder="কী খুঁজতে চান এখানে লিখুন..." class="w-full pl-12 pr-32 py-4 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 transition shadow-inner">
                     <div class="absolute right-3 flex items-center space-x-1">
                         <button onclick="triggerMicSearch()" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition" title="মুখে বলুন বা গান শুনিয়ে খুঁজুন">
                             <i class="fa-solid fa-microphone text-lg"></i>
@@ -155,7 +155,7 @@
                 </div>
             </div>
 
-            <!-- Interactive Feed Stream -->
+            <!-- Feed Stream -->
             <div id="posts-container" class="space-y-4"></div>
         </div>
 
@@ -198,7 +198,7 @@
                 </div>
             </div>
 
-            <!-- Post Creator Card -->
+            <!-- Create Post Card -->
             <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100">
                 <div class="flex items-center space-x-3 pb-3 border-b border-gray-100">
                     <img id="post-creator-avatar" src="https://placehold.co/40x40/3b82f6/ffffff?text=N" class="w-10 h-10 rounded-full object-cover">
@@ -217,20 +217,20 @@
             <div class="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-3xl p-6 shadow-lg">
                 <span class="bg-white/20 text-xs font-semibold px-3 py-1 rounded-full uppercase">নাজমুল এআই স্টুডিও v4.0</span>
                 <h2 class="text-2xl font-bold mt-2">Nasmul AI সহকারী</h2>
-                <p class="text-sm opacity-90 mt-1">প্রম্পট লিখুন, URL দিয়ে ছবি/ভিডিওর প্রম্পট এক্সট্র্যাক্ট করুন ও কথা বলুন।</p>
+                <p class="text-sm opacity-90 mt-1">প্রম্পট লিখুন, URL দিয়ে ছবি/ভিডিওর প্রম্পট এক্সট্র্যাক্ট করুন ও উত্তর পান।</p>
             </div>
 
             <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 space-y-4">
                 <div class="flex justify-between items-center">
-                    <h3 class="font-bold text-base text-gray-800">এআই ইন্টারেক্টিভ চ্যাট</h3>
+                    <h3 class="font-bold text-base text-gray-800">এআই চ্যাটহাব</h3>
                     <button onclick="triggerAiScreenShare()" class="bg-purple-50 text-purple-600 text-xs px-3 py-1.5 rounded-xl font-bold"><i class="fa-solid fa-desktop mr-1"></i>স্ক্রিন শেয়ার রেকর্ড</button>
                 </div>
                 
                 <div id="aiChatBox" class="bg-gray-50 p-4 rounded-2xl h-60 overflow-y-auto space-y-3 border text-xs">
-                    <div class="bg-purple-100/70 p-3 rounded-xl max-w-sm"><strong>Nasmul AI:</strong> আসসালামু আলাইকুম! আমি Nasmul AI।Creator: Najmul Haq Nahid। কীভাবে সাহায্য করতে পারি?</div>
+                    <div class="bg-purple-100/70 p-3 rounded-xl max-w-sm"><strong>Nasmul AI:</strong> আসসালামু আলাইকুম! আমি Nasmul AI। Creator: Najmul Haq Nahid। বলুন কীভাবে সাহায্য করতে পারি?</div>
                 </div>
 
-                <!-- URL Prompt Extractor Feature -->
+                <!-- URL Prompt Extractor -->
                 <div class="flex space-x-2">
                     <input type="text" id="aiUrlPromptInput" placeholder="ছবি বা ভিডিওর URL দিন (Prompt বের করতে)..." class="flex-1 p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none">
                     <button onclick="extractPromptFromUrl()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">প্রম্পট খুঁজুন</button>
@@ -248,10 +248,10 @@
             <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3">
                 <div class="flex justify-between items-center border-b pb-2">
                     <h2 class="text-xl font-bold text-gray-900">মেসেঞ্জার ও গ্রুপ চ্যাট</h2>
-                    <button onclick="createNewGroup()" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-xl font-bold">+ গ্রুপ খুলুন</button>
+                    <button onclick="alert('নতুন গ্রুপ ইন্টারফেস খোলা হচ্ছে...')" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-xl font-bold">+ গ্রুপ খুলুন</button>
                 </div>
                 <div id="chatUsersList" class="space-y-2">
-                    <div onclick="openChatWindow('রহিম আহমেদ')" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-2xl cursor-pointer transition">
+                    <div onclick="alert('রহিম আহমেদের সাথে অনলাইন চ্যাট উইন্ডো')" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-2xl cursor-pointer transition">
                         <img src="https://placehold.co/50x50/3b82f6/ffffff?text=R" class="w-12 h-12 rounded-full object-cover">
                         <div class="flex-1">
                             <h4 class="font-bold text-sm text-gray-900">রহিম আহমেদ</h4>
@@ -361,7 +361,7 @@
         </div>
     </div>
 
-    <!-- Profile Switcher & Post Creation Modals -->
+    <!-- Modals -->
     <div id="profile-switcher-modal" class="fixed inset-0 z-50 bg-black/60 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div class="flex items-center justify-between pb-3 border-b">
@@ -406,7 +406,6 @@
             { id: 1, name: 'মো:নাজমুল হক নাহিদ', time: 'এইমাত্র', text: 'Allah is almighty. আমাদের নতুন Nasmul অল-ইন-ওয়ান সোশ্যাল ও এআই প্ল্যাটফর্ম চালু হলো! 🚀', likes: 12, liked: false }
         ];
 
-        // Persistent Storage Initializer
         function initApp() {
             if(!localStorage.getItem('userProfiles')) {
                 let initial = [{ id: '1', name: 'মো:নাজমুল হক নাহিদ', bio: 'সফটওয়্যার ইঞ্জিনিয়ার ও টেক অ্যান্থুসিয়াস্ট 🚀', avatar: 'https://placehold.co/150x150/3b82f6/ffffff?text=Nazmul', cover: 'https://placehold.co/1200x400/3b82f6/ffffff?text=Cover' }];
