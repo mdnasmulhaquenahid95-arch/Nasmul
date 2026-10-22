@@ -5,31 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>নাজমুল - Nazmul Workspace & Social</title>
     <meta name="description" content="নাজমুল - Nazmul Workspace & Social: নাজমুলের ব্যক্তিগত ওয়ার্কস্পেস ও সোশ্যাল প্ল্যাটফর্ম।">
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Hind Siliguri', 'Inter', sans-serif; background-color: #f0f2f5; color: #1c1e21; }
+        body {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            color: #1c1e21;
+        }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col pb-20 md:pb-0">
+<body class="min-h-screen flex flex-col pb-20 md:pb-0 select-none">
 
-    <!-- Top Header -->
-    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
         <div class="flex items-center space-x-3">
             <button onclick="toggleMenuDrawer()" class="p-2 hover:bg-gray-100 rounded-full text-gray-700 transition">
                 <i class="fa-solid fa-bars text-xl"></i>
             </button>
-            <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+            <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent cursor-pointer" onclick="switchTab('home')">
                 নাজমুল
             </h1>
         </div>
         <div class="flex items-center space-x-2">
+            <button onclick="openModal('languageModal')" class="p-2 hover:bg-gray-100 rounded-full text-gray-700 transition" title="Language / ভাষা">
+                <i class="fa-solid fa-globe text-xl"></i>
+            </button>
             <button onclick="switchTab('notifications')" class="relative p-2 hover:bg-gray-100 rounded-full text-gray-700 transition">
                 <i class="fa-solid fa-bell text-xl"></i>
-                <span class="absolute top-1 right-1 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">৩</span>
+                <span id="notif-count" class="absolute top-1 right-1 bg-red-500 text-white text-xs w-4 h-4 rounded-full flex items-center justify-center font-bold">৩</span>
             </button>
             <div onclick="openProfileSwitcherModal()" class="cursor-pointer flex items-center space-x-2 p-1 hover:bg-gray-100 rounded-full transition">
                 <img id="header-user-avatar" src="https://placehold.co/40x40/3b82f6/ffffff?text=N" class="w-9 h-9 rounded-full object-cover border-2 border-blue-500" alt="Profile">
@@ -53,10 +61,14 @@
                 </button>
             </div>
 
-            <div class="py-4 border-b border-gray-200">
+            <div class="py-4 border-b border-gray-200 space-y-2">
                 <button onclick="openProfileSwitcherModal(); toggleMenuDrawer();" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center space-x-2">
                     <i class="fa-solid fa-users"></i>
-                    <span>প্রোফাইল পরিবর্তন বা নতুন যোগ করুন</span>
+                    <span>প্রোফাইল অ্যাকাউন্ট পরিবর্তন</span>
+                </button>
+                <button onclick="downloadApp()" class="w-full bg-green-50 hover:bg-green-100 text-green-700 font-semibold py-2 px-4 rounded-xl text-sm transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Nasmul App ডাউনলোড করুন</span>
                 </button>
             </div>
 
@@ -65,36 +77,39 @@
                     <i class="fa-solid fa-house text-blue-600 w-6"></i><span>হোম পেজ</span>
                 </a>
                 <a href="#" onclick="switchTab('profile'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
-                    <i class="fa-solid fa-user text-purple-600 w-6"></i><span>আমার ফেসবুক প্রোফাইল</span>
+                    <i class="fa-solid fa-user text-purple-600 w-6"></i><span>আমার প্রোফাইল</span>
                 </a>
                 <a href="#" onclick="switchTab('ai-creator'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
-                    <i class="fa-solid fa-wand-magic-sparkles text-pink-600 w-6"></i><span>AI ক্রিয়েটর স্টুডিও</span>
+                    <i class="fa-solid fa-wand-magic-sparkles text-pink-600 w-6"></i><span>Nasmul AI স্টুডিও</span>
                 </a>
                 <a href="#" onclick="switchTab('chat'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
-                    <i class="fa-solid fa-comments text-amber-600 w-6"></i><span>মেসেজিং চ্যাট</span>
+                    <i class="fa-solid fa-comments text-amber-600 w-6"></i><span>মেসেঞ্জার ও গ্রুপ চ্যাট</span>
                 </a>
                 <a href="#" onclick="switchTab('notifications'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
                     <i class="fa-solid fa-bell text-red-600 w-6"></i><span>বিজ্ঞপ্তি সমূহ</span>
                 </a>
+                <a href="#" onclick="openModal('settingsModal'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
+                    <i class="fa-solid fa-gear text-gray-600 w-6"></i><span>একাউন্ট সেটিংস</span>
+                </a>
             </div>
 
             <div class="pt-4 border-t border-gray-200 text-center text-xs text-gray-400">
-                নাজমুল প্ল্যাটফর্ম v3.0 &copy; ২০২৬
+                নাজমুল পাইথন প্ল্যাটফর্ম v3.5 &copy; ২০২৬
             </div>
         </div>
     </div>
 
-    <!-- Main Container -->
+    <!-- Main Dynamic Content Area -->
     <main class="flex-1 max-w-4xl w-full mx-auto p-3 md:p-6 mb-16">
 
         <!-- TAB 1: HOME PAGE -->
         <div id="tab-home" class="space-y-6">
-            <!-- Weather Widget Banner -->
-            <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-3xl p-5 shadow-lg flex items-center justify-between">
+            <!-- Weather Banner -->
+            <div class="bg-gradient-to-r from-blue-500 via-indigo-600 to-purple-600 text-white rounded-3xl p-5 shadow-lg flex items-center justify-between">
                 <div>
-                    <span class="text-xs uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">আজকের আপডেট</span>
+                    <span class="text-xs uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full font-semibold">আজকের লাইভ আপডেট</span>
                     <h2 class="text-2xl font-bold mt-2">ঢাকা, বাংলাদেশ</h2>
-                    <p class="text-sm opacity-90 mt-1">আংশিক মেঘলা • তাপমাত্রা ৩৪.২°C • বায়ুর উষ্ণতা ভালো</p>
+                    <p class="text-sm opacity-90 mt-1">আংশিক মেঘলা • তাপমাত্রা ৩৪.২°C • বায়ুর গুণমান ভালো</p>
                 </div>
                 <div class="text-right">
                     <i class="fa-solid fa-cloud-sun text-5xl opacity-90"></i>
@@ -102,40 +117,40 @@
                 </div>
             </div>
 
-            <!-- Nazmul Search Box -->
+            <!-- Nazmul Search Box with Multimodal Controls -->
             <div class="bg-white rounded-3xl p-6 shadow-xl border border-gray-100 flex flex-col items-center">
                 <h2 class="text-3xl font-bold mb-6 bg-gradient-to-r from-blue-600 via-red-500 to-yellow-500 bg-clip-text text-transparent">
                     নাজমুল সার্চ
                 </h2>
                 <div class="w-full relative flex items-center">
                     <i class="fa-solid fa-magnifying-glass absolute left-4 text-gray-400 text-lg"></i>
-                    <input type="text" id="main-search-input" placeholder="কী খুঁজতে চান এখানে লিখুন..." class="w-full pl-12 pr-32 py-4 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 transition shadow-inner">
+                    <input type="text" id="main-search-input" placeholder="কী খুঁজতে চান এখানে লিখুন..." class="w-full pl-12 pr-36 py-4 bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800 transition shadow-inner text-sm">
                     <div class="absolute right-3 flex items-center space-x-1">
-                        <button onclick="triggerMicSearch()" title="Voice Search" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"><i class="fa-solid fa-microphone text-lg"></i></button>
-                        <button onclick="triggerCameraSearch()" title="Camera Search" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"><i class="fa-solid fa-camera text-lg"></i></button>
-                        <label for="fileUpload" title="Upload Media" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition cursor-pointer"><i class="fa-solid fa-plus text-lg"></i></label>
-                        <input type="file" id="fileUpload" class="hidden" onchange="handleFileUpload(event)">
+                        <button onclick="triggerMicSearch()" title="ভয়েস বা গান শুনে খুঁজুন" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"><i class="fa-solid fa-microphone text-lg"></i></button>
+                        <button onclick="triggerCameraSearch()" title="ক্যামেরা স্ক্যানার" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition"><i class="fa-solid fa-camera text-lg"></i></button>
+                        <label for="searchFileUpload" title="ছবি আপলোড করে খুঁজুন" class="p-2 text-gray-500 hover:text-blue-600 hover:bg-gray-100 rounded-full transition cursor-pointer"><i class="fa-solid fa-plus text-lg"></i></label>
+                        <input type="file" id="searchFileUpload" class="hidden" accept="image/*" onchange="handleSearchImageUpload(event)">
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2 mt-4 justify-center">
                     <button onclick="quickSearch('সর্বশেষ খবর')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">📰 সর্বশেষ খবর</button>
-                    <button onclick="quickSearch('প্রযুক্তি')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">💻 প্রযুক্তি</button>
+                    <button onclick="quickSearch('শর্টস ও রিলস')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">🎬 শর্টস ভিডিও</button>
+                    <button onclick="quickSearch('কবিতা ও গান')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">🎵 কবিতা ও গান</button>
                     <button onclick="quickSearch('এআই চ্যাট')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">🤖 এআই চ্যাট</button>
-                    <button onclick="quickSearch('বিনোদন')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-4 py-2 rounded-full transition">🎬 বিনোদন</button>
                 </div>
             </div>
 
-            <!-- Create Post Card -->
+            <!-- Create Post Component -->
             <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
                 <div class="flex space-x-3">
                     <img src="https://placehold.co/100x100/3b82f6/ffffff?text=N" class="w-10 h-10 rounded-full object-cover">
                     <textarea id="postContent" placeholder="আপনার মনে কি চলছে, মোনাজমুল?" class="w-full bg-gray-50 rounded-2xl p-3 text-sm outline-none resize-none border border-gray-200 focus:border-blue-500 h-20 text-gray-800"></textarea>
                 </div>
                 <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100 text-xs">
-                    <div class="flex space-x-4 text-gray-600 font-medium">
-                        <label class="cursor-pointer hover:text-blue-600 flex items-center space-x-1"><i class="fa-solid fa-image text-green-500 text-base"></i><span>ছবি/ভিডিও</span><input type="file" class="hidden" accept="image/*,video/*"></label>
-                        <button onclick="addPostCategory('গান')" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-solid fa-music text-purple-500 text-base"></i><span>গান/অডিও</span></button>
-                        <button onclick="addPostCategory('কবিতা')" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-solid fa-feather text-amber-500 text-base"></i><span>অনুভূতি</span></button>
+                    <div class="flex space-x-3 text-gray-600 font-medium">
+                        <label class="cursor-pointer hover:text-blue-600 flex items-center space-x-1"><i class="fa-solid fa-image text-green-500 text-base"></i><span>ছবি/ভিডিও</span><input type="file" id="postMedia" class="hidden" accept="image/*,video/*"></label>
+                        <button onclick="addPostCategory('গান')" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-solid fa-music text-purple-500 text-base"></i><span>গান</span></button>
+                        <button onclick="addPostCategory('কবিতা')" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-solid fa-feather text-amber-500 text-base"></i><span>কবিতা</span></button>
                     </div>
                     <div class="flex space-x-2">
                         <button onclick="saveDraft()" class="bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-xl text-gray-700 font-medium">ড্রাফট</button>
@@ -144,8 +159,16 @@
                 </div>
             </div>
 
-            <!-- Feed Post List -->
-            <div class="space-y-4">
+            <!-- Feed Items Filter Navigation -->
+            <div class="flex space-x-2 border-b border-gray-200 pb-2 overflow-x-auto text-xs font-semibold text-gray-600 no-scrollbar">
+                <button onclick="filterFeed('all')" class="bg-blue-600 text-white px-4 py-2 rounded-full shadow-sm">সব পোস্ট</button>
+                <button onclick="filterFeed('reels')" class="bg-white border border-gray-200 px-4 py-2 rounded-full hover:bg-gray-50">🎬 শর্টস/রিলস</button>
+                <button onclick="filterFeed('poems')" class="bg-white border border-gray-200 px-4 py-2 rounded-full hover:bg-gray-50">✍️ কবিতা ও গল্প</button>
+                <button onclick="filterFeed('songs')" class="bg-white border border-gray-200 px-4 py-2 rounded-full hover:bg-gray-50">🎧 গান ও অডিও</button>
+            </div>
+
+            <!-- Feed Posts Stream -->
+            <div id="postsFeed" class="space-y-4">
                 <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-3">
@@ -155,19 +178,21 @@
                                 <span class="text-xs text-gray-400">০৩:০৬ PM • <i class="fa-solid fa-globe"></i> পাবলিক</span>
                             </div>
                         </div>
-                        <button class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-ellipsis"></i></button>
+                        <button onclick="followUser('নাজমুল হক')" class="text-xs font-bold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-full border border-blue-200">+ ফলো করুন</button>
                     </div>
-                    <p class="text-sm text-gray-800">Allah is almighty</p>
-                    <div class="bg-gray-50 p-3 rounded-2xl border border-gray-200 flex items-center space-x-3">
-                        <button onclick="openMediaPlayer('Islamic Audio Player', 'https://www.w3schools.com/html/mov_bbb.mp4')" class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shadow"><i class="fa-solid fa-play"></i></button>
+                    <p class="text-sm text-gray-800">Allah is almighty. আমাদের নতুন Nasmul অল-ইন-ওয়ান সোশ্যাল ও এআই প্ল্যাটফর্ম চালু হলো!</p>
+                    <div class="bg-gray-900 text-white p-3 rounded-2xl flex items-center space-x-3 shadow-inner">
+                        <button onclick="openMediaPlayer('Islamic Audio Player', 'https://www.w3schools.com/html/mov_bbb.mp4')" class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shadow hover:bg-blue-500"><i class="fa-solid fa-play"></i></button>
                         <div class="flex-1">
-                            <div class="text-xs font-semibold text-gray-800">Background Audio / Nasheed</div>
-                            <div class="w-full bg-gray-200 h-1.5 rounded-full mt-1 overflow-hidden"><div class="bg-blue-600 w-1/3 h-full"></div></div>
+                            <div class="text-xs font-semibold">Background Nasheed Track (VidMate Player)</div>
+                            <div class="w-full bg-gray-700 h-1.5 rounded-full mt-1 overflow-hidden"><div class="bg-blue-500 w-1/2 h-full"></div></div>
                         </div>
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-gray-100 text-xs text-gray-500 font-medium">
-                        <button onclick="reactPost(this)" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-regular fa-thumbs-up"></i><span>লাইক (১)</span></button>
+                        <button onclick="reactPost(this)" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-regular fa-thumbs-up"></i><span>লাইক (১২)</span></button>
+                        <button onclick="openCommentsModal()" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-regular fa-comment"></i><span>কমেন্ট (৪)</span></button>
                         <button onclick="sharePost()" class="hover:text-blue-600 flex items-center space-x-1"><i class="fa-solid fa-share"></i><span>শেয়ার</span></button>
+                        <button onclick="reportPost()" class="hover:text-red-500 flex items-center space-x-1"><i class="fa-solid fa-flag"></i><span>রিপোর্ট</span></button>
                     </div>
                 </div>
             </div>
@@ -179,7 +204,7 @@
                 <div class="relative h-48 md:h-72 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">
                     <img id="profile-cover-img" src="https://placehold.co/1200x400/3b82f6/ffffff?text=Nazmul+Cover" class="w-full h-full object-cover" alt="Cover">
                     <label class="absolute bottom-3 right-3 bg-black/60 text-white px-3 py-1.5 rounded-xl cursor-pointer text-xs hover:bg-black/80 transition flex items-center space-x-1">
-                        <i class="fa-solid fa-camera"></i><span>কভার পরিবর্তন করুন</span>
+                        <i class="fa-solid fa-camera"></i><span>কভার আপডেট</span>
                         <input type="file" class="hidden" onchange="updateCover(event)">
                     </label>
                 </div>
@@ -200,65 +225,79 @@
                             </div>
                         </div>
                         <div class="flex space-x-2">
-                            <button onclick="openEditProfileModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold px-4 py-2 rounded-xl transition flex items-center space-x-1"><i class="fa-solid fa-pen"></i><span>প্রোফাইল এডিট</span></button>
-                            <button onclick="openProfileSwitcherModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2 rounded-xl transition shadow flex items-center space-x-1"><i class="fa-solid fa-users"></i><span>একাউন্ট সুইচ</span></button>
+                            <button onclick="openEditProfileModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold px-4 py-2 rounded-xl transition flex items-center space-x-1"><i class="fa-solid fa-pen"></i><span>এডিট</span></button>
+                            <button onclick="openProfileSwitcherModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2 rounded-xl transition shadow flex items-center space-x-1"><i class="fa-solid fa-users"></i><span>সুইচ</span></button>
                         </div>
                     </div>
                     <div class="mt-4 pt-4 border-t border-gray-100">
-                        <label class="text-xs font-bold text-gray-500 block mb-1">বায়ো (১-৩৫০ ক্যারেক্টার):</label>
-                        <textarea id="userBio" maxlength="350" class="w-full bg-gray-50 rounded-2xl p-3 text-xs text-gray-700 outline-none resize-none border border-gray-200 h-16" placeholder="আপনার সংক্ষিপ্ত পরিচয় লিখুন...">সফটওয়্যার ইঞ্জিনিয়ার ও টেক অ্যান্থুসিয়াস্ট 🚀</textarea>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="text-xs font-bold text-gray-500">বায়ো (১-৩৫০ ক্যারেক্টার):</label>
+                            <button onclick="saveUserBio()" class="text-xs text-blue-600 font-bold hover:underline">সেভ করুন</button>
+                        </div>
+                        <textarea id="userBio" maxlength="350" class="w-full bg-gray-50 rounded-2xl p-3 text-xs text-gray-700 outline-none resize-none border border-gray-200 h-16" placeholder="আপনার বায়ো লিখুন...">সফটওয়্যার ইঞ্জিনিয়ার ও টেক অ্যান্থুসিয়াস্ট 🚀</textarea>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- TAB 3: AI CREATOR STUDIO -->
+        <!-- TAB 3: NASMUL AI CREATOR STUDIO -->
         <div id="tab-ai-creator" class="space-y-6 hidden">
             <div class="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-3xl p-6 shadow-lg">
-                <span class="bg-white/20 text-xs font-semibold px-3 py-1 rounded-full uppercase">নাজমুল এআই স্টুডিও</span>
-                <h2 class="text-2xl font-bold mt-2">নাজমুল ক্রিয়েটর স্টুডিও</h2>
-                <p class="text-sm opacity-90 mt-1">কৃত্রিম বুদ্ধিমত্তা ব্যবহার করে কন্টেন্ট, লেখা, ছবি ও প্রম্পট তৈরি করুন।</p>
+                <span class="bg-white/20 text-xs font-semibold px-3 py-1 rounded-full uppercase">নাজমুল এআই স্টুডিও v3.0</span>
+                <h2 class="text-2xl font-bold mt-2">নাজমুল ক্রিয়েটর এআই সহকারী</h2>
+                <p class="text-sm opacity-90 mt-1">প্রম্পট লিখুন, ইমেজ/ভিডিও থেকে প্রম্পট বের করুন, ভয়েস চ্যাট এবং কন্টেন্ট বানান।</p>
             </div>
 
             <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
                 <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                    <h3 class="font-bold text-gray-900 flex items-center space-x-2"><i class="fa-solid fa-robot text-purple-600"></i><span>এআই চ্যাট ও প্রম্পট উত্তর</span></h3>
+                    <h3 class="font-bold text-gray-900 flex items-center space-x-2"><i class="fa-solid fa-robot text-purple-600"></i><span>Nasmul AI চ্যাটহাব</span></h3>
                     <div class="flex space-x-2">
+                        <button onclick="startAiVoiceChat()" class="bg-purple-100 text-purple-700 text-xs px-3 py-1.5 rounded-xl font-bold hover:bg-purple-200"><i class="fa-solid fa-headset mr-1"></i>ভয়েস চ্যাট</button>
                         <button onclick="triggerScreenShare()" class="bg-gray-100 hover:bg-gray-200 text-xs px-3 py-1.5 rounded-xl font-medium"><i class="fa-solid fa-desktop mr-1"></i>স্ক্রিন শেয়ার</button>
                     </div>
                 </div>
 
-                <div id="aiChatBox" class="bg-gray-50 rounded-2xl p-4 h-64 overflow-y-auto space-y-3 border border-gray-200 text-sm">
+                <!-- Chat Messages Box -->
+                <div id="aiChatBox" class="bg-gray-50 rounded-2xl p-4 h-72 overflow-y-auto space-y-3 border border-gray-200 text-sm">
                     <div class="bg-purple-50 border border-purple-100 p-3 rounded-2xl max-w-lg">
                         <span class="font-bold text-purple-700 block mb-1">নাজমুল এআই</span>
-                        সহায়তা আমি আপনার AI সহকারী। আপনি যেকোনো বিষয় জানতে চান এখানে প্রশ্ন করতে পারেন।
+                        আসসালামু আলাইকুম! আমি আপনার Nasmul AI। কোনো কবিতা, গল্প, ডায়ালগ, অথবা ফটো/ভিডিও প্রম্পট প্রয়োজন হলে বলুন।
                     </div>
                 </div>
 
+                <!-- Prompt Extractor Tool -->
                 <div class="bg-blue-50 border border-blue-100 p-3 rounded-2xl flex items-center space-x-2 text-xs">
-                    <input type="text" id="urlPromptInput" placeholder="ভিডিও বা ছবির URL দিন (Prompt বের করতে)..." class="flex-1 bg-white px-3 py-2 rounded-xl border border-blue-200 outline-none text-gray-800">
+                    <input type="text" id="urlPromptInput" placeholder="ছবি বা ভিডিও URL থেকে প্রম্পট এক্সট্র্যাক্ট করতে লিংক দিন..." class="flex-1 bg-white px-3 py-2 rounded-xl border border-blue-200 outline-none text-gray-800">
                     <button onclick="extractPromptFromUrl()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl font-semibold">প্রম্পট খুঁজুন</button>
                 </div>
 
+                <!-- Prompt Input Bar -->
                 <div class="flex items-center space-x-2">
-                    <input type="text" id="aiQuery" placeholder="আপনার মনে যা আসার লিখে বা বলুন..." class="flex-1 bg-gray-50 border border-gray-200 px-4 py-3 rounded-2xl outline-none text-sm text-gray-800 focus:ring-2 focus:ring-purple-500">
+                    <label for="aiFileInput" class="p-3 bg-gray-100 hover:bg-gray-200 rounded-2xl cursor-pointer text-gray-600" title="ফাইল বা ইমেজ পাঠাতেন"><i class="fa-solid fa-paperclip"></i></label>
+                    <input type="file" id="aiFileInput" class="hidden" onchange="handleAiFileUpload(event)">
+                    <input type="text" id="aiQuery" placeholder="আপনার প্রশ্ন বা প্রম্পট লিখুন..." class="flex-1 bg-gray-50 border border-gray-200 px-4 py-3 rounded-2xl outline-none text-sm text-gray-800 focus:ring-2 focus:ring-purple-500">
                     <button onclick="sendAiMessage()" class="bg-purple-600 hover:bg-purple-500 text-white px-5 py-3 rounded-2xl shadow"><i class="fa-solid fa-paper-plane"></i></button>
                 </div>
             </div>
         </div>
 
-        <!-- TAB 4: CHAT -->
+        <!-- TAB 4: CHAT & MESSENGER -->
         <div id="tab-chat" class="space-y-4 hidden">
             <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
-                <h2 class="text-xl font-bold text-gray-900">মেসেঞ্জার চ্যাট বক্স</h2>
-                <div class="bg-gray-50 rounded-2xl p-4 h-72 flex flex-col justify-between border border-gray-200">
-                    <div class="space-y-2 text-xs">
-                        <div class="bg-white p-2.5 rounded-2xl shadow-sm max-w-xs">আসসালামু আলাইকুম! কেমন আছেন?</div>
-                        <div class="bg-blue-600 text-white p-2.5 rounded-2xl shadow-sm max-w-xs ml-auto">ওয়ালাইকুম আসসালাম! আলহামদুলিল্লাহ ভালো আছি।</div>
+                <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+                    <h2 class="text-xl font-bold text-gray-900">Nasmul মেসেঞ্জার ও গ্রুপ চ্যাট</h2>
+                    <button onclick="createGroupChat()" class="bg-blue-600 text-white text-xs px-3 py-1.5 rounded-xl font-bold hover:bg-blue-500">+ নতুন গ্রুপ</button>
+                </div>
+                <div class="bg-gray-50 rounded-2xl p-4 h-80 flex flex-col justify-between border border-gray-200">
+                    <div id="chatMessages" class="space-y-3 text-xs overflow-y-auto max-h-60">
+                        <div class="bg-white p-2.5 rounded-2xl shadow-sm max-w-xs border border-gray-100">আসসালামু আলাইকুম! কেমন আছেন?</div>
+                        <div class="bg-blue-600 text-white p-2.5 rounded-2xl shadow-sm max-w-xs ml-auto">ওয়ালাইকুম আসসালাম! আলহামদুলিল্লাহ ভালো।</div>
                     </div>
                     <div class="flex items-center space-x-2 pt-2 border-t border-gray-200">
-                        <input type="text" placeholder="মেসেজ লিখুন..." class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none">
-                        <button class="bg-blue-600 text-white px-3 py-2 rounded-xl text-xs"><i class="fa-solid fa-paper-plane"></i></button>
+                        <button onclick="startVoiceCall()" class="p-2 text-gray-500 hover:text-blue-600"><i class="fa-solid fa-phone"></i></button>
+                        <button onclick="startVideoCall()" class="p-2 text-gray-500 hover:text-blue-600"><i class="fa-solid fa-video"></i></button>
+                        <input type="text" id="chatInput" placeholder="মেসেজ লিখুন..." class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none">
+                        <button onclick="sendChatMessage()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-paper-plane"></i></button>
                     </div>
                 </div>
             </div>
@@ -271,7 +310,7 @@
                 <div class="p-3 bg-blue-50 border border-blue-100 rounded-2xl flex items-center space-x-3 text-xs">
                     <i class="fa-solid fa-user-plus text-blue-600 text-lg"></i>
                     <div>
-                        <p class="font-semibold text-gray-900">নতুন ফ্রেন্ড রিকোয়েস্ট এসেছে।</p>
+                        <p class="font-semibold text-gray-900">নাজমুল ইসলাম আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন।</p>
                         <span class="text-gray-500">১০ মিনিট আগে</span>
                     </div>
                 </div>
@@ -280,14 +319,14 @@
 
     </main>
 
-    <!-- Navigation Bar -->
+    <!-- Bottom Navigation Bar -->
     <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 px-4 py-2 flex items-center justify-around shadow-lg">
         <button onclick="switchTab('home')" id="nav-btn-home" class="flex flex-col items-center text-blue-600 transition"><i class="fa-solid fa-house text-xl"></i><span class="text-[10px] mt-1 font-semibold">হোম</span></button>
         <button onclick="switchTab('ai-creator')" id="nav-btn-ai-creator" class="flex flex-col items-center text-gray-500 hover:text-blue-600 transition"><i class="fa-solid fa-wand-magic-sparkles text-xl"></i><span class="text-[10px] mt-1 font-medium">এআই স্টুডিও</span></button>
         <button onclick="switchTab('profile')" id="nav-btn-profile" class="flex flex-col items-center text-gray-500 hover:text-blue-600 transition"><i class="fa-solid fa-user text-xl"></i><span class="text-[10px] mt-1 font-medium">প্রোফাইল</span></button>
     </nav>
 
-    <!-- VidMate Media Player Modal -->
+    <!-- VidMate-Style Media Player Modal -->
     <div id="mediaPlayerModal" class="hidden fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4">
         <div class="bg-gray-900 rounded-3xl max-w-2xl w-full overflow-hidden border border-gray-800 flex flex-col shadow-2xl text-white">
             <div class="p-4 bg-gray-800/80 flex justify-between items-center text-sm">
@@ -320,22 +359,65 @@
         </div>
     </div>
 
-    <!-- Camera Search Modal -->
+    <!-- Camera Search Modal with Front/Back Flip -->
     <div id="cameraModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-5 max-w-md w-full border border-gray-200 space-y-4 text-center shadow-2xl">
-            <h3 class="font-bold text-base text-gray-900">ক্যামেরা ও ভিজুয়াল সার্চ স্টুডিও</h3>
+            <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                <h3 class="font-bold text-base text-gray-900">ক্যামেরা ও ভিজুয়াল সার্চ</h3>
+                <button onclick="switchCameraFacing()" class="text-xs bg-gray-100 p-2 rounded-full text-gray-700"><i class="fa-solid fa-rotate"></i> ক্যামেরা সুইচ</button>
+            </div>
             <div class="bg-black rounded-2xl h-56 overflow-hidden flex items-center justify-center relative">
                 <video id="cameraStream" autoplay playsinline class="h-full w-full object-cover"></video>
             </div>
             <div class="flex justify-center space-x-3 text-xs">
-                <button onclick="captureImageSearch()" class="bg-blue-600 px-4 py-2 rounded-xl text-white font-semibold shadow">ক্যাপচার করুন</button>
+                <button onclick="captureImageSearch()" class="bg-blue-600 px-4 py-2 rounded-xl text-white font-semibold shadow">ক্যাপচার ও সার্চ</button>
                 <button onclick="closeCameraModal()" class="bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl text-gray-700 font-semibold">বন্ধ করুন</button>
             </div>
         </div>
     </div>
 
-    <!-- Script Functions -->
+    <!-- Language Selector Modal -->
+    <div id="languageModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-2xl">
+            <h3 class="font-bold text-lg border-b pb-2 text-gray-900">Select Language / ভাষা বেছে নিন</h3>
+            <div class="space-y-2 max-h-48 overflow-y-auto text-sm text-gray-800">
+                <button onclick="setLanguage('bn')" class="w-full text-left p-2.5 rounded-xl hover:bg-blue-50 font-bold text-blue-600 flex justify-between"><span>বাংলা (Bengali)</span><i class="fa-solid fa-check"></i></button>
+                <button onclick="setLanguage('en')" class="w-full text-left p-2.5 rounded-xl hover:bg-gray-100">English</button>
+                <button onclick="setLanguage('es')" class="w-full text-left p-2.5 rounded-xl hover:bg-gray-100">Español</button>
+                <button onclick="setLanguage('ar')" class="w-full text-left p-2.5 rounded-xl hover:bg-gray-100">العربية</button>
+            </div>
+            <button onclick="closeModal('languageModal')" class="w-full bg-blue-600 text-white py-2 rounded-xl font-semibold text-sm">নিশ্চিত করুন</button>
+        </div>
+    </div>
+
+    <!-- Account Auth & OTP Modal -->
+    <div id="authModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <h3 class="font-bold text-lg border-b pb-2 text-gray-900">নতুন একাউন্ট সাইন আপ ও OTP</h3>
+            <div id="authStep1" class="space-y-2 text-xs">
+                <div class="flex space-x-2">
+                    <input type="text" placeholder="প্রথম নাম" class="w-1/2 bg-gray-50 p-2.5 rounded-xl border outline-none">
+                    <input type="text" placeholder="শেষ নাম" class="w-1/2 bg-gray-50 p-2.5 rounded-xl border outline-none">
+                </div>
+                <input type="text" placeholder="ফোন নম্বর বা ইমেইল" class="w-full bg-gray-50 p-2.5 rounded-xl border outline-none">
+                <input type="password" placeholder="পাসওয়ার্ড (চিহ্ন, সংখ্যা ও বর্ণ সহ)" class="w-full bg-gray-50 p-2.5 rounded-xl border outline-none">
+                <button onclick="sendOtpStep()" class="w-full bg-blue-600 text-white py-2.5 rounded-xl font-bold text-sm mt-2">৬-ডিজিটের OTP কোড পাঠান</button>
+            </div>
+            <div id="authStep2" class="hidden space-y-3 text-xs text-center">
+                <p class="text-gray-600">আপনার নম্বরে পাঠানো ৬-সংখ্যার OTP কোডটি দিন:</p>
+                <input type="text" maxlength="6" placeholder="123456" class="w-full bg-gray-50 p-3 rounded-xl text-center text-xl tracking-widest font-bold border outline-none">
+                <div class="flex justify-between text-gray-500 text-xs">
+                    <span>মেয়াদ শেষ হবে: <strong id="timer">02:00</strong></span>
+                    <button onclick="resendOtp()" class="text-blue-600 font-bold hover:underline">Resend OTP</button>
+                </div>
+                <button onclick="verifyOtp()" class="w-full bg-green-600 text-white py-2.5 rounded-xl font-bold text-sm">একাউন্ট ভেরিফাই করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Core Logic -->
     <script>
+        let currentFacingMode = 'user';
         let mediaVideo = document.getElementById('mainVideo');
 
         function switchTab(tabName) {
@@ -365,25 +447,40 @@
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
+        // Multimodal Search & Mic Logic
         function triggerMicSearch() {
             if ('webkitSpeechRecognition' in window) {
                 const recognition = new webkitSpeechRecognition();
                 recognition.lang = 'bn-BD';
-                recognition.onstart = () => alert("ভয়েস সার্চ চালু হয়েছে... কথা বলুন।");
+                recognition.onstart = () => alert("ভয়েস বা মিউজিক টিউন স্ক্যান শুরু হয়েছে...");
                 recognition.onresult = (e) => {
                     document.getElementById('main-search-input').value = e.results[0][0].transcript;
                 };
                 recognition.start();
             } else {
-                alert("ভয়েস সার্চ অপশন চালু হচ্ছে...");
+                alert("ভয়েস সার্চ মোড অন হয়েছে।");
             }
         }
 
+        function handleSearchImageUpload(e) {
+            alert("ছবি স্ক্যান করে ফলাফল খোঁজা হচ্ছে...");
+        }
+
+        // Camera Logic
         function triggerCameraSearch() {
             openModal('cameraModal');
-            navigator.mediaDevices?.getUserMedia({ video: true })
+            startCameraStream();
+        }
+
+        function startCameraStream() {
+            navigator.mediaDevices?.getUserMedia({ video: { facingMode: currentFacingMode } })
                 .then(stream => { document.getElementById('cameraStream').srcObject = stream; })
                 .catch(() => {});
+        }
+
+        function switchCameraFacing() {
+            currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+            startCameraStream();
         }
 
         function closeCameraModal() {
@@ -395,10 +492,11 @@
         }
 
         function captureImageSearch() {
-            alert("ছবি স্ক্যান করা সফল হয়েছে!");
+            alert("ক্যাপচার করা ছবি ভিজ্যুয়ালি স্ক্যান করা হয়েছে!");
             closeCameraModal();
         }
 
+        // VidMate Media Player Functions
         function openMediaPlayer(title, src) {
             document.getElementById('mediaTitle').innerText = title;
             if(mediaVideo) {
@@ -420,9 +518,10 @@
 
         function changeSpeed(val) { if(mediaVideo) mediaVideo.playbackRate = parseFloat(val); }
         function toggleLock() { document.getElementById('lockOverlay').classList.toggle('hidden'); }
-        function toggleAudioOnly() { alert("অডিও মোডে রূপান্তরিত হয়েছে।"); }
-        function downloadMedia() { alert("ফাইলটি আপনার ফোন স্টোরেজে ডাউনলোড হচ্ছে..."); }
+        function toggleAudioOnly() { alert("অডিও মোডে রূপান্তরিত হয়েছে। Network সেভ হচ্ছে।"); }
+        function downloadMedia() { alert("ফাইলটি গ্যালাড স্টোরেজে ডাউনলোড হচ্ছে..."); }
 
+        // AI Studio & Chat Functions
         function sendAiMessage() {
             let query = document.getElementById('aiQuery').value;
             if(!query.trim()) return;
@@ -431,28 +530,41 @@
             document.getElementById('aiQuery').value = '';
 
             setTimeout(() => {
-                chatBox.innerHTML += `<div class="bg-purple-50 border border-purple-100 p-3 rounded-2xl max-w-lg text-xs"><span class="font-bold text-purple-700 block mb-1">নাজমুল এআই</span>আপনার অনুরোধ সফলভাবে প্রসেস করা হয়েছে। Creator: Najmul.</div>`;
+                chatBox.innerHTML += `<div class="bg-purple-50 border border-purple-100 p-3 rounded-2xl max-w-lg text-xs"><span class="font-bold text-purple-700 block mb-1">নাজমুল এআই</span>আপনার অনুরোধ প্রক্রিয়াকরণ করা হয়েছে। Creator: Najmul.</div>`;
                 chatBox.scrollTop = chatBox.scrollHeight;
             }, 600);
         }
 
         function extractPromptFromUrl() {
             let url = document.getElementById('urlPromptInput').value;
-            if(!url) return alert("দয়া করে সঠিক URL দিন।");
-            alert("এক্সট্রাক্ট করা প্রম্পট: 'Cinematic master-piece, ultra detailed 8k resolution, realistic lighting'");
+            if(!url) return alert("সঠিক URL প্রদান করুন।");
+            alert("এক্সট্র্যাক্ট করা প্রম্পট: '8k resolution, cinematic lighting, ultra detailed masterpiece'");
         }
 
-        function triggerScreenShare() { alert("নিরাপদ স্ক্রিন শেয়ারিং শুরু হয়েছে।"); }
+        function triggerScreenShare() { alert("নিরাপদ স্ক্রিন রেকর্ডিং শুরু হয়েছে।"); }
+        function startAiVoiceChat() { alert("Nasmul AI ভয়েস চ্যাট চালুর প্রস্তুতি নিচ্ছে..."); }
+        function handleAiFileUpload(e) { alert("এআই স্টুডিওতে ফাইল যুক্ত করা হয়েছে।"); }
 
+        // Social Actions
         function quickSearch(q) { document.getElementById('main-search-input').value = q; }
-        function updateCover(e) { alert("কভার ফটো আপডেট সফল হয়েছে!"); }
-        function updateAvatar(e) { alert("প্রোফাইল ছবি আপডেট সফল হয়েছে!"); }
-        function publishPost() { alert("পোস্ট সফলভাবে পাবলিশ হয়েছে!"); document.getElementById('postContent').value = ''; }
-        function saveDraft() { alert("পোস্টটি মেমোরিতে ড্রাফট হিসেবে সংরক্ষিত হয়েছে।"); }
-        function reactPost(btn) { btn.innerHTML = '<i class="fa-solid fa-thumbs-up text-blue-600"></i><span class="text-blue-600 font-bold">লাইকড (২)</span>'; }
-        function sharePost() { alert("পোস্ট লিংক শেয়ার করা হয়েছে!"); }
-        function openProfileSwitcherModal() { alert('প্রোফাইল সুইচিং অপশন...'); }
-        function openEditProfileModal() { alert('প্রোফাইল এডিট উইন্ডো...'); }
+        function updateCover(e) { alert("কভার ফটো সফলভাবে পরিবর্তিত হয়েছে!"); }
+        function updateAvatar(e) { alert("প্রোফাইল ফটো সফলভাবে পরিবর্তিত হয়েছে!"); }
+        function publishPost() { alert("পোস্ট লাইভ পাবলিশ করা হয়েছে!"); document.getElementById('postContent').value = ''; }
+        function saveDraft() { alert("পোস্টটি ড্রাফটে সেভ হয়েছে।"); }
+        function reactPost(btn) { btn.innerHTML = '<i class="fa-solid fa-thumbs-up text-blue-600"></i><span class="text-blue-600 font-bold">লাইকড (১৩)</span>'; }
+        function sharePost() { alert("পোস্ট লিঙ্ক কপি হয়েছে!"); }
+        function reportPost() { alert("রিপোর্ট রিভিউয়ের জন্য পাঠানো হয়েছে।"); }
+        function followUser(name) { alert(name + " কে ফলো করা হয়েছে।"); }
+
+        // OTP & Auth
+        function sendOtpStep() {
+            document.getElementById('authStep1').classList.add('hidden');
+            document.getElementById('authStep2').classList.remove('hidden');
+        }
+        function verifyOtp() { alert("ভেরিফিকেশন সফল! একাউন্ট চালু হয়েছে।"); closeModal('authModal'); }
+        function resendOtp() { alert("নতুন ৬-সংখ্যার OTP কোড পাঠানো হয়েছে।"); }
+        function setLanguage(lang) { alert("ভাষা সিলেক্ট করা হয়েছে: " + lang); closeModal('languageModal'); }
+        function downloadApp() { alert("Nasmul APK ডাউনলোড শুরু হচ্ছে..."); }
 
         window.onload = function() {
             const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
