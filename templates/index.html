@@ -5,23 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>নাজমুল - Nazmul Workspace & Social</title>
     <meta name="description" content="নাজমুল - Nazmul Workspace & Social: নাজমুলের ব্যক্তিগত ওয়ার্কস্পেস ও সোশ্যাল প্ল্যাটফর্ম।">
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Hind Siliguri', 'Inter', sans-serif;
-            background-color: #f0f2f5;
-            color: #1c1e21;
-        }
+        body { font-family: 'Hind Siliguri', 'Inter', sans-serif; background-color: #f0f2f5; color: #1c1e21; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-0">
 
-    <!-- Header -->
+    <!-- Top Header -->
     <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 py-3 flex items-center justify-between shadow-sm">
         <div class="flex items-center space-x-3">
             <button onclick="toggleMenuDrawer()" class="p-2 hover:bg-gray-100 rounded-full text-gray-700 transition">
@@ -42,7 +37,7 @@
         </div>
     </header>
 
-    <!-- Menu Drawer -->
+    <!-- Side Menu Drawer -->
     <div id="menu-drawer" class="fixed inset-0 z-50 bg-black/50 hidden transition-opacity opacity-0" onclick="toggleMenuDrawer()">
         <div id="drawer-content" class="absolute left-0 top-0 bottom-0 w-80 bg-white shadow-2xl p-5 flex flex-col transform -translate-x-full transition-transform duration-300" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between pb-4 border-b border-gray-200">
@@ -70,7 +65,7 @@
                     <i class="fa-solid fa-house text-blue-600 w-6"></i><span>হোম পেজ</span>
                 </a>
                 <a href="#" onclick="switchTab('profile'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
-                    <i class="fa-solid fa-user text-purple-600 w-6"></i><span>আমার প্রোফাইল</span>
+                    <i class="fa-solid fa-user text-purple-600 w-6"></i><span>আমার ফেসবুক প্রোফাইল</span>
                 </a>
                 <a href="#" onclick="switchTab('ai-creator'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium">
                     <i class="fa-solid fa-wand-magic-sparkles text-pink-600 w-6"></i><span>AI ক্রিয়েটর স্টুডিও</span>
@@ -89,12 +84,12 @@
         </div>
     </div>
 
-    <!-- Main Section -->
+    <!-- Main Container -->
     <main class="flex-1 max-w-4xl w-full mx-auto p-3 md:p-6 mb-16">
 
-        <!-- TAB 1: HOME -->
+        <!-- TAB 1: HOME PAGE -->
         <div id="tab-home" class="space-y-6">
-            <!-- Weather Banner -->
+            <!-- Weather Widget Banner -->
             <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-3xl p-5 shadow-lg flex items-center justify-between">
                 <div>
                     <span class="text-xs uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">আজকের আপডেট</span>
@@ -107,7 +102,7 @@
                 </div>
             </div>
 
-            <!-- Search Box with Voice, Camera & File Upload -->
+            <!-- Nazmul Search Box -->
             <div class="bg-white rounded-3xl p-6 shadow-xl border border-gray-100 flex flex-col items-center">
                 <h2 class="text-3xl font-bold mb-6 bg-gradient-to-r from-blue-600 via-red-500 to-yellow-500 bg-clip-text text-transparent">
                     নাজমুল সার্চ
@@ -149,7 +144,7 @@
                 </div>
             </div>
 
-            <!-- Feed Items -->
+            <!-- Feed Post List -->
             <div class="space-y-4">
                 <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-3">
                     <div class="flex items-center justify-between">
@@ -164,7 +159,7 @@
                     </div>
                     <p class="text-sm text-gray-800">Allah is almighty</p>
                     <div class="bg-gray-50 p-3 rounded-2xl border border-gray-200 flex items-center space-x-3">
-                        <button onclick="openMediaPlayer('Islamic Audio', 'https://www.w3schools.com/html/mov_bbb.mp4')" class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shadow"><i class="fa-solid fa-play"></i></button>
+                        <button onclick="openMediaPlayer('Islamic Audio Player', 'https://www.w3schools.com/html/mov_bbb.mp4')" class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shadow"><i class="fa-solid fa-play"></i></button>
                         <div class="flex-1">
                             <div class="text-xs font-semibold text-gray-800">Background Audio / Nasheed</div>
                             <div class="w-full bg-gray-200 h-1.5 rounded-full mt-1 overflow-hidden"><div class="bg-blue-600 w-1/3 h-full"></div></div>
@@ -178,7 +173,7 @@
             </div>
         </div>
 
-        <!-- TAB 2: PROFILE -->
+        <!-- TAB 2: PROFILE PAGE -->
         <div id="tab-profile" class="space-y-6 hidden">
             <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
                 <div class="relative h-48 md:h-72 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">
@@ -280,19 +275,12 @@
                         <span class="text-gray-500">১০ মিনিট আগে</span>
                     </div>
                 </div>
-                <div class="p-3 bg-gray-50 rounded-2xl flex items-center space-x-3 text-xs">
-                    <i class="fa-solid fa-heart text-red-500 text-lg"></i>
-                    <div>
-                        <p class="font-semibold text-gray-900">আপনার পোস্টে লাইক পড়েছে।</p>
-                        <span class="text-gray-500">১ ঘণ্টা আগে</span>
-                    </div>
-                </div>
             </div>
         </div>
 
     </main>
 
-    <!-- Bottom Navigation Bar -->
+    <!-- Navigation Bar -->
     <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 px-4 py-2 flex items-center justify-around shadow-lg">
         <button onclick="switchTab('home')" id="nav-btn-home" class="flex flex-col items-center text-blue-600 transition"><i class="fa-solid fa-house text-xl"></i><span class="text-[10px] mt-1 font-semibold">হোম</span></button>
         <button onclick="switchTab('ai-creator')" id="nav-btn-ai-creator" class="flex flex-col items-center text-gray-500 hover:text-blue-600 transition"><i class="fa-solid fa-wand-magic-sparkles text-xl"></i><span class="text-[10px] mt-1 font-medium">এআই স্টুডিও</span></button>
@@ -346,7 +334,7 @@
         </div>
     </div>
 
-    <!-- Script Logic -->
+    <!-- Script Functions -->
     <script>
         let mediaVideo = document.getElementById('mainVideo');
 
@@ -377,7 +365,6 @@
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-        // Voice Search
         function triggerMicSearch() {
             if ('webkitSpeechRecognition' in window) {
                 const recognition = new webkitSpeechRecognition();
@@ -392,7 +379,6 @@
             }
         }
 
-        // Camera Search
         function triggerCameraSearch() {
             openModal('cameraModal');
             navigator.mediaDevices?.getUserMedia({ video: true })
@@ -413,7 +399,6 @@
             closeCameraModal();
         }
 
-        // VidMate Player functions
         function openMediaPlayer(title, src) {
             document.getElementById('mediaTitle').innerText = title;
             if(mediaVideo) {
@@ -438,7 +423,6 @@
         function toggleAudioOnly() { alert("অডিও মোডে রূপান্তরিত হয়েছে।"); }
         function downloadMedia() { alert("ফাইলটি আপনার ফোন স্টোরেজে ডাউনলোড হচ্ছে..."); }
 
-        // AI Studio functions
         function sendAiMessage() {
             let query = document.getElementById('aiQuery').value;
             if(!query.trim()) return;
