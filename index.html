@@ -224,5 +224,20 @@
             document.getElementById('current-date').innerText = new Date().toLocaleDateString('bn-BD', options);
         }
     </script>
+    <!-- Ei khane alada file-er content auto-load hobe -->
+<div id="main-content">
+    <p>Loading...</p>
+</div>
+
+<!-- JavaScript fetch script -->
+<script>
+    fetch("content.html")
+        .then(response => response.text())
+        .then(data => {
+            document.getElementById("main-content").innerHTML = data;
+        })
+        .catch(error => console.error('Error:', error));
+</script>
+
 </body>
 </html>
