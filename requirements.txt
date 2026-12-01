@@ -1,7 +1,5 @@
-Flask==3.0.2
-requests==2.31.0
-Gunicorn
-flask
+flask==3.0.2
 flask-cors
-google-generativeai
+requests
 gunicorn
+google-genai
