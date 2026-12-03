@@ -230,7 +230,7 @@
             </div>
 
             <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-gray-100 space-y-4">
-                <div id="aiChatBox" class="bg-gray-50 p-4 rounded-2xl h-80 overflow-y-auto space-y-3 border text-xs sm:text-sm"></div>
+                <div id="aiChatBox" class="bg-gray-50 p-4 sm:p-6 rounded-2xl min-h-[58vh] max-h-[68vh] overflow-y-auto space-y-4 border text-sm sm:text-base leading-relaxed"></div>
                 <div id="ai-attachment-preview" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-center justify-between">
                     <div class="flex items-center space-x-3 min-w-0"><img id="ai-attach-thumb" class="hidden w-12 h-12 rounded-xl object-cover border"><div id="ai-attach-icon" class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-file"></i></div><div class="min-w-0"><p id="ai-attach-name" class="text-xs font-bold truncate"></p><p id="ai-attach-meta" class="text-[11px] text-gray-500"></p></div></div>
                     <button onclick="clearAIAttachment()" class="text-gray-500 hover:text-red-600 p-1.5"><i class="fa-solid fa-xmark"></i></button>
@@ -482,10 +482,20 @@
 
         function toBanglaDigits(n) { return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]); }
         function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; }
-        function formatAIText(t) { return escapeHtml(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>'); }
+        function formatAIText(t) { return escapeHtml(t).replace(/\$\$/g, '').replace(/\$/g, '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>'); }
 
         function initApp() {
-            if (!localStorage.getItem('userProfiles')) { localStorage.setItem('userProfiles', JSON.stringify(defaultProfiles)); localStorage.setItem('activeProfileId', '1'); }
+            let existingProfiles = JSON.parse(localStorage.getItem('userProfiles') || '[]');
+            if (existingProfiles.length === 0) {
+                localStorage.setItem('userProfiles', JSON.stringify(defaultProfiles));
+                localStorage.setItem('activeProfileId', '1');
+            } else if (existingProfiles.length === 1) {
+                const me = existingProfiles[0];
+                if (!me.friends) me.friends = ['2'];
+                if (!me.requests) me.requests = ['3'];
+                existingProfiles.push(defaultProfiles[1], defaultProfiles[2]);
+                localStorage.setItem('userProfiles', JSON.stringify(existingProfiles));
+            }
             if (!localStorage.getItem('userPosts')) localStorage.setItem('userPosts', JSON.stringify(initialFeedPosts));
             if (!localStorage.getItem('nasmulDownloads')) localStorage.setItem('nasmulDownloads', JSON.stringify(initialDownloads));
             if (!localStorage.getItem('nasmulNotifications')) localStorage.setItem('nasmulNotifications', JSON.stringify(initialNotifications));
