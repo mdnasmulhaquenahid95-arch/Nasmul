@@ -1,4 +1,7 @@
+
 import os
+import time
+import threading
 import requests
 from flask import Flask, render_template, request, jsonify
 from flask_cors import CORS
@@ -19,6 +22,11 @@ SYSTEM_INSTRUCTION = (
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 
+# In-memory WebRTC Call Signaling & Real-time Chat Relay
+SIGNAL_LOCK = threading.Lock()
+CALL_SIGNALS = {}   # target_user_id -> list of signal dicts
+SHARED_CHATS = {}   # room_key -> list of message dicts
+
 
 def to_bangla_digits(text):
     bn_digits = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
@@ -36,11 +44,11 @@ def generate_gemini_reply(query, uploaded_file=None):
     if uploaded_file and uploaded_file.filename:
         file_bytes = uploaded_file.read()
         if len(file_bytes) > MAX_UPLOAD_BYTES:
-            return "দুঃখিত, ফাইলটির সাইজ ১৫ মেগাবাইটের বেশি হওয়ায় প্রসেস করা যাচ্ছে না। ছোট ফাইল দিন।", 400
+            return "দুঃখিত, ফাইলটির সাইজ ১৫ মেগাবাইটের বেশি হওয়ায় প্রসেস করা যাচ্ছে না।", 400
         mime_type = uploaded_file.mimetype or "application/octet-stream"
         contents.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
 
-    prompt_text = query if query else "এই ফাইলটি বিশ্লেষণ করে বাংলায় বিস্তারিত বলুন এবং প্রয়োজনীয় সংশোধন বা সারাংশ দিন।"
+    prompt_text = query if query else "এই ফাইলটি বিশ্লেষণ করে বাংলায় বিস্তারিত বলুন।"
     contents.append(prompt_text)
 
     try:
@@ -70,11 +78,9 @@ def home():
             data = resp.json()
             temp = data.get("current", {}).get("temperature_2m")
             if temp is not None:
-                temp_bn = to_bangla_digits(round(temp))
-                weather_info = f"ঢাকা আবহাওয়া • তাপমাত্রা {temp_bn}°C"
+                weather_info = f"ঢাকা আবহাওয়া • তাপমাত্রা {to_bangla_digits(round(temp))}°C"
     except Exception:
         pass
-
     return render_template("index.html", weather_info=weather_info)
 
 
@@ -88,7 +94,6 @@ def ask_ai():
         req_data = request.get_json(silent=True) or {}
         query = (req_data.get("message") or req_data.get("query") or "").strip()
         reply_text, status = generate_gemini_reply(query)
-
     return jsonify({"reply": reply_text, "result": reply_text}), status
 
 
@@ -98,6 +103,55 @@ def api_search():
     query = (req_data.get("query") or req_data.get("message") or "").strip()
     reply_text, status = generate_gemini_reply(query)
     return jsonify({"reply": reply_text, "result": reply_text}), status
+
+
+# ==========================================
+# WebRTC CALL SIGNALING & REAL-TIME CHAT
+# ==========================================
+@app.route("/api/call/signal", methods=["POST"])
+def send_call_signal():
+    data = request.get_json(silent=True) or {}
+    target_id = str(data.get("to") or "").strip()
+    if not target_id:
+        return jsonify({"ok": False}), 400
+    data["ts"] = time.time()
+    with SIGNAL_LOCK:
+        CALL_SIGNALS.setdefault(target_id, []).append(data)
+        # Keep only recent 25 signals per user
+        CALL_SIGNALS[target_id] = CALL_SIGNALS[target_id][-25:]
+    return jsonify({"ok": True})
+
+
+@app.route("/api/call/poll", methods=["GET"])
+def poll_call_signals():
+    user_id = str(request.args.get("user_id") or "").strip()
+    if not user_id:
+        return jsonify({"signals": []})
+    with SIGNAL_LOCK:
+        sigs = CALL_SIGNALS.pop(user_id, [])
+    return jsonify({"signals": sigs})
+
+
+@app.route("/api/chat/send", methods=["POST"])
+def relay_chat_send():
+    data = request.get_json(silent=True) or {}
+    room = str(data.get("room") or "").strip()
+    if not room:
+        return jsonify({"ok": False}), 400
+    with SIGNAL_LOCK:
+        SHARED_CHATS.setdefault(room, []).append(data.get("msg"))
+        SHARED_CHATS[room] = SHARED_CHATS[room][-100:]
+    return jsonify({"ok": True})
+
+
+@app.route("/api/chat/poll", methods=["GET"])
+def relay_chat_poll():
+    room = str(request.args.get("room") or "").strip()
+    if not room:
+        return jsonify({"messages": []})
+    with SIGNAL_LOCK:
+        msgs = list(SHARED_CHATS.get(room, []))
+    return jsonify({"messages": msgs})
 
 
 if __name__ == "__main__":
