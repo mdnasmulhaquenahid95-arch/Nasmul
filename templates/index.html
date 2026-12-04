@@ -411,13 +411,84 @@
         </div>
     </div>
 
-    <!-- AUTH MODAL -->
+    <!-- FACEBOOK-STYLE AUTH MODAL (Login + Sign Up + 2-Min Single-Use OTP) -->
     <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="closeModal('auth-modal')">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between border-b pb-2"><h3 class="font-bold text-base text-gray-900">Nasmul অ্যাকাউন্টস (আইডি)</h3><button onclick="closeModal('auth-modal')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button></div>
-            <div id="accounts-list" class="space-y-2"></div>
-            <hr class="border-gray-200">
-            <div class="space-y-2.5"><h4 class="font-bold text-sm text-blue-700">+ নতুন আইডি খুলুন</h4><input type="text" id="new-acc-name" placeholder="পূর্ণ নাম" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs"><input type="text" id="new-acc-handle" placeholder="ইউজারনেম (যেমন: @rakib)" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs"><input type="text" id="new-acc-bio" placeholder="বায়ো" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs"><button onclick="createNewAccount()" class="w-full bg-green-600 text-white font-bold py-2.5 rounded-xl text-xs">নতুন আইডি তৈরি ও লগইন করুন</button></div>
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="font-bold text-base text-blue-700">Nasmul অ্যাকাউন্ট (লগইন ও নতুন আইডি)</h3>
+                <button onclick="closeModal('auth-modal')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Tabs: Login vs Create New ID vs Saved IDs -->
+            <div class="flex space-x-1.5 bg-gray-100 p-1 rounded-2xl text-xs font-bold">
+                <button onclick="switchAuthTab('login')" id="auth-tab-login" class="flex-1 py-2 rounded-xl bg-white text-blue-700 shadow-sm">লগইন (Login)</button>
+                <button onclick="switchAuthTab('signup')" id="auth-tab-signup" class="flex-1 py-2 rounded-xl text-gray-600">নতুন আইডি (Sign Up)</button>
+                <button onclick="switchAuthTab('saved')" id="auth-tab-saved" class="flex-1 py-2 rounded-xl text-gray-600">সংরক্ষিত আইডি</button>
+            </div>
+
+            <!-- Panel 1: Login with Phone/Email + 8-digit Password -->
+            <div id="auth-panel-login" class="space-y-3">
+                <input type="text" id="login-contact" placeholder="ফোন নম্বর বা ইমেইল দিন" class="w-full p-3 bg-gray-50 border rounded-xl text-xs">
+                <input type="password" id="login-password" placeholder="পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" class="w-full p-3 bg-gray-50 border rounded-xl text-xs">
+                <p id="login-error-msg" class="hidden text-xs text-red-600 font-semibold"></p>
+                <button onclick="loginWithPassword()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow">লগইন করুন</button>
+                <p class="text-[11px] text-gray-400 text-center">ডিফল্ট ডেমো আইডি: <code>@nasmul_official</code> | পাসওয়ার্ড: <code>12345678</code></p>
+            </div>
+
+            <!-- Panel 2: Facebook-style Sign Up + OTP Verification -->
+            <div id="auth-panel-signup" class="hidden space-y-2.5">
+                <div id="signup-form-step" class="space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="reg-first-name" placeholder="First Name (প্রথম নাম)" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs">
+                        <input type="text" id="reg-last-name" placeholder="Last Name (শেষ নাম)" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs">
+                    </div>
+                    <input type="text" id="reg-contact" placeholder="ফোন নম্বর (017...) অথবা ইমেইল" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs">
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-600 block mb-1">জন্মতারিখ (Date of Birth):</label>
+                        <input type="date" id="reg-dob" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-600 block mb-1">লিঙ্গ (Gender):</label>
+                        <select id="reg-gender" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs font-semibold">
+                            <option value="পুরুষ">পুরুষ (Male)</option>
+                            <option value="নারী">নারী (Female)</option>
+                            <option value="অন্যান্য">অন্যান্য (Custom)</option>
+                        </select>
+                    </div>
+                    <input type="password" id="reg-password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ ডিজিট/অক্ষর)" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs">
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-600 block mb-1">OTP কোন মাধ্যমে নেবেন?</label>
+                        <select id="reg-otp-channel" class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs font-semibold">
+                            <option value="sms">ফোন SMS-এ OTP নিন</option>
+                            <option value="whatsapp">WhatsApp-এ OTP নিন</option>
+                            <option value="email">Email-এ OTP নিন</option>
+                        </select>
+                    </div>
+                    <p id="signup-error-msg" class="hidden text-xs text-red-600 font-semibold"></p>
+                    <button onclick="requestSignupOTP()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-xs shadow">OTP পাঠান ও এগিয়ে যান</button>
+                </div>
+
+                <!-- Step 2: OTP Verification (2-Minute Timer, Single-Use) -->
+                <div id="signup-otp-step" class="hidden space-y-3 bg-blue-50/70 p-4 rounded-2xl border border-blue-200">
+                    <p class="text-xs font-bold text-gray-900" id="otp-sent-info">আপনার নম্বরে ৬-ডিজিটের OTP পাঠানো হয়েছে।</p>
+                    <div id="demo-otp-inbox" class="hidden bg-white p-2.5 rounded-xl border border-amber-300 text-xs text-amber-800 font-semibold"></div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-gray-600">OTP মেয়াদ:</span>
+                        <span id="otp-countdown" class="font-mono font-bold text-red-600">02:00</span>
+                    </div>
+                    <input type="text" id="reg-otp-code" maxlength="6" placeholder="৬-ডিজিটের OTP কোড লিখুন" class="w-full p-3 bg-white border rounded-xl text-center font-mono text-base tracking-widest">
+                    <p id="otp-error-msg" class="hidden text-xs text-red-600 font-semibold"></p>
+                    <div class="flex space-x-2">
+                        <button onclick="verifyOTPAndCreateAccount()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs">ভেরিফাই ও আইডি খুলুন</button>
+                        <button onclick="requestSignupOTP()" class="px-3 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-xl text-xs">নতুন OTP</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel 3: Saved Accounts Quick Switch -->
+            <div id="auth-panel-saved" class="hidden space-y-2">
+                <div id="accounts-list" class="space-y-2"></div>
+            </div>
         </div>
     </div>
 
@@ -463,9 +534,9 @@
         };
 
         const defaultProfiles = [
-            { id: '1', name: 'মো:নাজমুল হক নাহিদ', handle: '@nasmul_official', bio: 'ডিজিটাল ক্রিয়েটর ও ডেভেলপার 🚀', avatar: 'https://placehold.co/150x150/3b82f6/ffffff?text=N', cover: 'https://placehold.co/1200x400/3b82f6/ffffff?text=Nasmul+Cover', active: true, friends: ['2'], requests: ['3'] },
-            { id: '2', name: 'রাফি আহমেদ', handle: '@rafi_tech', bio: 'টেক ও এআই প্রেমী 💻', avatar: 'https://placehold.co/150x150/10b981/ffffff?text=R', cover: 'https://placehold.co/1200x400/10b981/ffffff?text=Rafi', active: true, friends: ['1'], requests: [] },
-            { id: '3', name: 'তাসনিম জাহান', handle: '@tasnim_art', bio: 'কবিতা ও সংগীত শিল্পী 🎵', avatar: 'https://placehold.co/150x150/ec4899/ffffff?text=T', cover: 'https://placehold.co/1200x400/ec4899/ffffff?text=Tasnim', active: false, friends: [], requests: [] }
+            { id: '1', name: 'মো:নাজমুল হক নাহিদ', handle: '@nasmul_official', contact: '@nasmul_official', password: '12345678', bio: 'ডিজিটাল ক্রিয়েটর ও ডেভেলপার 🚀', avatar: 'https://placehold.co/150x150/3b82f6/ffffff?text=N', cover: 'https://placehold.co/1200x400/3b82f6/ffffff?text=Nasmul+Cover', active: true, friends: ['2'], requests: ['3'] },
+            { id: '2', name: 'রাফি আহমেদ', handle: '@rafi_tech', contact: '@rafi_tech', password: '12345678', bio: 'টেক ও এআই প্রেমী 💻', avatar: 'https://placehold.co/150x150/10b981/ffffff?text=R', cover: 'https://placehold.co/1200x400/10b981/ffffff?text=Rafi', active: true, friends: ['1'], requests: [] },
+            { id: '3', name: 'তাসনিম জাহান', handle: '@tasnim_art', contact: '@tasnim_art', password: '12345678', bio: 'কবিতা ও সংগীত শিল্পী 🎵', avatar: 'https://placehold.co/150x150/ec4899/ffffff?text=T', cover: 'https://placehold.co/1200x400/ec4899/ffffff?text=Tasnim', active: false, friends: [], requests: [] }
         ];
 
         const initialFeedPosts = [
@@ -901,10 +972,164 @@
         function toggleProfile3Dot(e) { e.stopPropagation(); document.getElementById('profile-3dot-menu').classList.toggle('hidden'); }
         function closeProfile3Dot() { document.getElementById('profile-3dot-menu').classList.add('hidden'); }
         function setProfileSubTab(tab) { document.getElementById('profile-posts-list').classList.toggle('hidden', tab !== 'posts'); document.getElementById('profile-friends-panel').classList.toggle('hidden', tab !== 'friends'); document.getElementById('profile-downloads-list').classList.toggle('hidden', tab !== 'downloads'); ['posts', 'friends', 'downloads'].forEach(t => { const b = document.getElementById(`prof-sub-${t}`); if (b) b.className = t === tab ? 'px-4 py-2 rounded-xl bg-blue-50 text-blue-700' : 'px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100'; }); }
-        function openAuthModal() { renderAccountsList(); document.getElementById('auth-modal').classList.remove('hidden'); }
-        function renderAccountsList() { const ps = getProfiles(), aid = getActiveUser().id; document.getElementById('accounts-list').innerHTML = ps.map(a => `<div onclick="switchAccount('${a.id}')" class="flex items-center justify-between p-3 rounded-2xl border cursor-pointer ${a.id === aid ? 'bg-blue-50 border-blue-400' : 'bg-gray-50 hover:bg-gray-100'}"><div class="flex items-center space-x-3"><img src="${a.avatar}" class="w-10 h-10 rounded-full object-cover"><div><p class="text-xs font-bold">${escapeHtml(a.name)}</p><p class="text-[11px] text-gray-500">${escapeHtml(a.handle)}</p></div></div>${a.id === aid ? '<span class="text-[10px] bg-blue-600 text-white px-2.5 py-1 rounded-full font-bold">সক্রিয়</span>' : '<span class="text-xs text-blue-600 font-semibold">লগইন</span>'}</div>`).join(''); }
+        let otpTimerInterval = null, pendingSignupData = null;
+
+        function openAuthModal() {
+            renderAccountsList();
+            switchAuthTab('login');
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+        function switchAuthTab(tab) {
+            ['login', 'signup', 'saved'].forEach(t => {
+                document.getElementById(`auth-panel-${t}`).classList.toggle('hidden', t !== tab);
+                document.getElementById(`auth-tab-${t}`).className = t === tab
+                    ? 'flex-1 py-2 rounded-xl bg-white text-blue-700 shadow-sm'
+                    : 'flex-1 py-2 rounded-xl text-gray-600';
+            });
+            if (tab === 'signup') {
+                document.getElementById('signup-form-step').classList.remove('hidden');
+                document.getElementById('signup-otp-step').classList.add('hidden');
+            }
+        }
+        function renderAccountsList() {
+            const ps = getProfiles(), aid = getActiveUser().id;
+            document.getElementById('accounts-list').innerHTML = ps.map(a => `<div onclick="switchAccount('${a.id}')" class="flex items-center justify-between p-3 rounded-2xl border cursor-pointer ${a.id === aid ? 'bg-blue-50 border-blue-400' : 'bg-gray-50 hover:bg-gray-100'}"><div class="flex items-center space-x-3"><img src="${a.avatar}" class="w-10 h-10 rounded-full object-cover"><div><p class="text-xs font-bold">${escapeHtml(a.name)}</p><p class="text-[11px] text-gray-500">${escapeHtml(a.contact || a.handle || '')}</p></div></div>${a.id === aid ? '<span class="text-[10px] bg-blue-600 text-white px-2.5 py-1 rounded-full font-bold">সক্রিয়</span>' : '<span class="text-xs text-blue-600 font-semibold">লগইন</span>'}</div>`).join('');
+        }
         function switchAccount(id) { localStorage.setItem('activeProfileId', id); backToChatInbox(); renderAppUI(); renderChatInbox(); initAISession(); closeModal('auth-modal'); }
-        function createNewAccount() { const n = document.getElementById('new-acc-name').value.trim(), h = document.getElementById('new-acc-handle').value.trim() || `@user_${Date.now().toString().slice(-4)}`, b = document.getElementById('new-acc-bio').value.trim() || 'Nasmul ব্যবহারকারী'; if (!n) return alert('নাম লিখুন।'); const ps = getProfiles(), nid = String(Date.now()); ps.push({ id: nid, name: n, handle: h.startsWith('@') ? h : `@${h}`, bio: b, avatar: `https://placehold.co/150x150/6366f1/ffffff?text=${encodeURIComponent(n[0])}`, cover: 'https://placehold.co/1200x400/6366f1/ffffff?text=Nasmul+Profile', active: true, friends: [], requests: [] }); localStorage.setItem('userProfiles', JSON.stringify(ps)); localStorage.setItem('activeProfileId', nid); document.getElementById('new-acc-name').value = ''; document.getElementById('new-acc-handle').value = ''; document.getElementById('new-acc-bio').value = ''; backToChatInbox(); renderAppUI(); renderChatInbox(); initAISession(); closeModal('auth-modal'); }
+
+        function loginWithPassword() {
+            const contact = document.getElementById('login-contact').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value;
+            const err = document.getElementById('login-error-msg');
+            err.classList.add('hidden');
+            if (!contact || pass.length < 8) {
+                err.textContent = 'সঠিক ফোন/ইমেইল এবং কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন।';
+                err.classList.remove('hidden');
+                return;
+            }
+            const ps = getProfiles();
+            const matched = ps.find(u => ((u.contact || '').toLowerCase() === contact || (u.handle || '').toLowerCase() === contact) && (u.password || '12345678') === pass);
+            if (!matched) {
+                err.textContent = 'ফোন/ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।';
+                err.classList.remove('hidden');
+                return;
+            }
+            document.getElementById('login-contact').value = '';
+            document.getElementById('login-password').value = '';
+            switchAccount(matched.id);
+        }
+
+        async function requestSignupOTP() {
+            const first = document.getElementById('reg-first-name').value.trim();
+            const last = document.getElementById('reg-last-name').value.trim();
+            const contact = document.getElementById('reg-contact').value.trim();
+            const dob = document.getElementById('reg-dob').value;
+            const gender = document.getElementById('reg-gender').value;
+            const pass = document.getElementById('reg-password').value;
+            const channel = document.getElementById('reg-otp-channel').value;
+            const err = document.getElementById('signup-error-msg');
+            err.classList.add('hidden');
+
+            if (!first || !last || !contact || !dob) {
+                err.textContent = 'অনুগ্রহ করে First Name, Last Name, ফোন/ইমেইল ও জন্মতারিখ সবগুলো দিন।';
+                err.classList.remove('hidden'); return;
+            }
+            if (pass.length < 8) {
+                err.textContent = 'পাসওয়ার্ড কমপক্ষে ৮ ডিজিট বা অক্ষরের হতে হবে।';
+                err.classList.remove('hidden'); return;
+            }
+            pendingSignupData = { first, last, contact, dob, gender, pass, channel };
+
+            try {
+                const res = await fetch('/api/auth/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contact, channel })
+                });
+                const d = await res.json();
+                if (!d.ok) { err.textContent = d.error || 'OTP পাঠানো যায়নি।'; err.classList.remove('hidden'); return; }
+
+                document.getElementById('signup-form-step').classList.add('hidden');
+                document.getElementById('signup-otp-step').classList.remove('hidden');
+                document.getElementById('otp-error-msg').classList.add('hidden');
+                document.getElementById('reg-otp-code').value = '';
+
+                const chName = channel === 'whatsapp' ? 'WhatsApp' : channel === 'email' ? 'Email' : 'SMS';
+                document.getElementById('otp-sent-info').textContent = `${contact} (${chName})-এ ৬-ডিজিটের OTP পাঠানো হয়েছে (মেয়াদ ২ মিনিট):`;
+
+                const demoBox = document.getElementById('demo-otp-inbox');
+                if (d.demo_otp) {
+                    demoBox.innerHTML = `📩 [${chName} ইনবক্স] আপনার Nasmul OTP কোড: <strong class="text-base text-blue-700">${d.demo_otp}</strong> (২ মিনিট পর বা একবার ব্যবহারে মেয়াদ শেষ হবে)`;
+                    demoBox.classList.remove('hidden');
+                } else {
+                    demoBox.classList.add('hidden');
+                }
+
+                let rem = d.expires_in || 120;
+                clearInterval(otpTimerInterval);
+                const cd = document.getElementById('otp-countdown');
+                cd.textContent = '02:00';
+                otpTimerInterval = setInterval(() => {
+                    rem--;
+                    if (rem <= 0) {
+                        clearInterval(otpTimerInterval);
+                        cd.textContent = 'মেয়াদ শেষ (Expired)';
+                    } else {
+                        cd.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+                    }
+                }, 1000);
+            } catch (e) {
+                err.textContent = 'সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে।';
+                err.classList.remove('hidden');
+            }
+        }
+
+        async function verifyOTPAndCreateAccount() {
+            if (!pendingSignupData) return;
+            const code = document.getElementById('reg-otp-code').value.trim();
+            const err = document.getElementById('otp-error-msg');
+            err.classList.add('hidden');
+
+            try {
+                const res = await fetch('/api/auth/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contact: pendingSignupData.contact, code })
+                });
+                const d = await res.json();
+                if (!d.ok) {
+                    err.textContent = d.error || 'OTP সঠিক নয়।';
+                    err.classList.remove('hidden');
+                    return;
+                }
+                clearInterval(otpTimerInterval);
+                const fullName = `${pendingSignupData.first} ${pendingSignupData.last}`;
+                const ps = getProfiles(), nid = String(Date.now());
+                ps.push({
+                    id: nid,
+                    name: fullName,
+                    handle: pendingSignupData.contact,
+                    contact: pendingSignupData.contact,
+                    password: pendingSignupData.pass,
+                    dob: pendingSignupData.dob,
+                    gender: pendingSignupData.gender,
+                    bio: `${pendingSignupData.gender} • জন্ম: ${pendingSignupData.dob}`,
+                    avatar: `https://placehold.co/150x150/6366f1/ffffff?text=${encodeURIComponent(pendingSignupData.first[0])}`,
+                    cover: 'https://placehold.co/1200x400/6366f1/ffffff?text=Nasmul+Profile',
+                    active: true,
+                    friends: [],
+                    requests: []
+                });
+                localStorage.setItem('userProfiles', JSON.stringify(ps));
+                localStorage.setItem('activeProfileId', nid);
+                pendingSignupData = null;
+                backToChatInbox(); renderAppUI(); renderChatInbox(); initAISession(); closeModal('auth-modal');
+                alert(`স্বাগতম ${fullName}! আপনার নতুন Nasmul আইডি সফলভাবে তৈরি হয়েছে।`);
+            } catch (e) {
+                err.textContent = 'ভেরিফিকেশনে সমস্যা হয়েছে।';
+                err.classList.remove('hidden');
+            }
+        }
 
         function toggleTranslateWidget() { document.getElementById('translate-widget').classList.toggle('hidden'); }
         function swapTranslateLangs() { const f = document.getElementById('trans-from'), t = document.getElementById('trans-to'); if (f.value !== 'যে ভাষায় আছে (Auto)') { const tmp = f.value; f.value = t.value; t.value = tmp; } }
