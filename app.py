@@ -5,7 +5,7 @@ import secrets
 import hashlib
 import threading
 import requests
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_from_directory
 from flask_cors import CORS
 from google import genai
 from google.genai import types
@@ -295,6 +295,28 @@ def friends_action():
 # ==========================================
 # SHARED POSTS & NOTIFICATIONS
 # ==========================================
+
+UPLOAD_DIR = "/tmp/nasmul_uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+
+@app.route("/api/upload", methods=["POST"])
+def upload_media_file():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"ok": False, "error": "কোনো ফাইল পাওয়া যায়নি।"}), 400
+    ext = os.path.splitext(f.filename)[1].lower()
+    safe_name = f"{int(time.time() * 1000)}_{secrets.token_hex(4)}{ext}"
+    save_path = os.path.join(UPLOAD_DIR, safe_name)
+    f.save(save_path)
+    return jsonify({"ok": True, "url": f"/uploads/{safe_name}", "name": f.filename})
+
+
+@app.route("/uploads/<path:filename>")
+def serve_uploaded_file(filename):
+    return send_from_directory(UPLOAD_DIR, filename)
+
+
 @app.route("/api/posts", methods=["GET", "POST"])
 def handle_posts():
     if request.method == "GET":
