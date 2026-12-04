@@ -2,6 +2,7 @@
 import os
 import time
 import secrets
+import hashlib
 import threading
 import requests
 from flask import Flask, render_template, request, jsonify
@@ -26,48 +27,96 @@ SYSTEM_INSTRUCTION = (
 )
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
-
-SIGNAL_LOCK = threading.Lock()
+DATA_LOCK = threading.Lock()
 CALL_SIGNALS = {}
 SHARED_CHATS = {}
-OTP_STORE = {}  # contact -> {code, expires_at, used, channel}
-OTP_TTL_SECONDS = 120  # 2 minutes
+OTP_STORE = {}
+OTP_TTL_SECONDS = 120
+
+
+def hash_pw(pw):
+    return hashlib.sha256(str(pw).encode("utf-8")).hexdigest()
+
+
+# Server-side shared Users, Posts & Notifications
+USERS_DB = {
+    "1": {
+        "id": "1", "name": "মো:নাজমুল হক নাহিদ", "handle": "@nasmul_official", "contact": "@nasmul_official",
+        "password_hash": hash_pw("12345678"), "bio": "ডিজিটাল ক্রিয়েটর ও ডেভেলপার 🚀",
+        "avatar": "https://placehold.co/150x150/3b82f6/ffffff?text=N",
+        "cover": "https://placehold.co/1200x400/3b82f6/ffffff?text=Nasmul+Cover",
+        "active": True, "friends": ["2"], "requests": ["3"],
+    },
+    "2": {
+        "id": "2", "name": "রাফি আহমেদ", "handle": "@rafi_tech", "contact": "@rafi_tech",
+        "password_hash": hash_pw("12345678"), "bio": "টেক ও এআই প্রেমী 💻",
+        "avatar": "https://placehold.co/150x150/10b981/ffffff?text=R",
+        "cover": "https://placehold.co/1200x400/10b981/ffffff?text=Rafi",
+        "active": True, "friends": ["1"], "requests": [],
+    },
+    "3": {
+        "id": "3", "name": "তাসনিম জাহান", "handle": "@tasnim_art", "contact": "@tasnim_art",
+        "password_hash": hash_pw("12345678"), "bio": "কবিতা ও সংগীত শিল্পী 🎵",
+        "avatar": "https://placehold.co/150x150/ec4899/ffffff?text=T",
+        "cover": "https://placehold.co/1200x400/ec4899/ffffff?text=Tasnim",
+        "active": False, "friends": [], "requests": [],
+    },
+}
+
+POSTS_DB = [
+    {
+        "id": 1, "authorId": "1", "name": "মো:নাজমুল হক নাহিদ", "time": "এইমাত্র", "category": "সাধারণ",
+        "title": "Nasmul প্ল্যাটফর্ম লঞ্চ", "text": "Allah is almighty. আমাদের নতুন Nasmul প্ল্যাটফর্ম এখন আরও শক্তিশালী! 🚀",
+        "views": 124, "tagged": [], "reactions": {"like": 15, "love": 5, "haha": 1, "wow": 3, "sad": 0},
+        "userReactions": {}, "comments": [{"author": "রাফি আহমেদ", "text": "দারুণ হয়েছে ভাই!"}],
+    },
+    {
+        "id": 2, "authorId": "2", "name": "রাফি আহমেদ", "time": "১ ঘণ্টা আগে", "category": "ভিডিও",
+        "title": "নাজমুল ডেমো ভিডিও", "text": "আমার নতুন টেক ভিডিওটি দেখুন এবং ডাউনলোড করুন!",
+        "mediaUrl": "https://www.w3schools.com/html/mov_bbb.mp4", "mediaType": "video", "mediaName": "নাজমুল_টেক_ভিডিও.mp4",
+        "views": 89, "tagged": ["মো:নাজমুল হক নাহিদ"], "reactions": {"like": 10, "love": 4, "haha": 0, "wow": 2, "sad": 0},
+        "userReactions": {}, "comments": [],
+    },
+    {
+        "id": 3, "authorId": "3", "name": "তাসনিম জাহান", "time": "৩ ঘণ্টা আগে", "category": "কবিতা",
+        "title": "আকাশ ভরা সূর্য তারা", "text": "আকাশ ভরা সূর্য তারা, বিশ্ব ভরা প্রাণ,\nতাহারি মাঝখানে আমি পেয়েছি মোর স্থান। ✍️",
+        "views": 67, "tagged": [], "reactions": {"like": 22, "love": 12, "haha": 0, "wow": 4, "sad": 0},
+        "userReactions": {}, "comments": [],
+    },
+]
+
+NOTIFS_DB = {
+    "1": [{"id": 1, "title": "তাসনিম জাহান আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন", "desc": "প্রোফাইল বা হোম পেজ থেকে Accept করুন।", "time": "এইমাত্র", "unread": True, "icon": "fa-user-plus text-blue-600"}]
+}
+
+
+def public_user(u):
+    return {k: v for k, v in u.items() if k != "password_hash"}
 
 
 def to_bangla_digits(text):
-    bn_digits = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
-    return str(text).translate(bn_digits)
+    return str(text).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
 
 
 def generate_gemini_reply(query, uploaded_file=None):
     if not client:
         return "দুঃখিত, GEMINI_API_KEY সেট করা নেই।", 200
-
     if not query and not uploaded_file:
         return "অনুগ্রহ করে একটি প্রশ্ন লিখুন অথবা কোনো ফাইল দিন।", 200
-
     contents = []
     if uploaded_file and uploaded_file.filename:
-        file_bytes = uploaded_file.read()
-        if len(file_bytes) > MAX_UPLOAD_BYTES:
-            return "দুঃখিত, ফাইলটির সাইজ ১৫ মেগাবাইটের বেশি হওয়ায় প্রসেস করা যাচ্ছে না।", 400
-        mime_type = uploaded_file.mimetype or "application/octet-stream"
-        contents.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
-
-    prompt_text = query if query else "এই ফাইলটি বিশ্লেষণ করে বাংলায় বিস্তারিত বলুন।"
-    contents.append(prompt_text)
-
+        fb = uploaded_file.read()
+        if len(fb) > MAX_UPLOAD_BYTES:
+            return "দুঃখিত, ফাইলটি ১৫ মেগাবাইটের বেশি।", 400
+        contents.append(types.Part.from_bytes(data=fb, mime_type=uploaded_file.mimetype or "application/octet-stream"))
+    contents.append(query if query else "এই ফাইলটি বিশ্লেষণ করে বাংলায় বিস্তারিত বলুন।")
     try:
-        response = client.models.generate_content(
+        r = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-                temperature=0.7,
-            ),
+            config=types.GenerateContentConfig(system_instruction=SYSTEM_INSTRUCTION, temperature=0.7),
         )
-        reply_text = response.text or "উত্তর তৈরি করা যায়নি, আবার চেষ্টা করুন।"
-        return reply_text, 200
+        return r.text or "উত্তর তৈরি করা যায়নি।", 200
     except Exception as e:
         return f"দুঃখিত, উত্তর দিতে সমস্যা হচ্ছে: {str(e)}", 500
 
@@ -76,13 +125,9 @@ def generate_gemini_reply(query, uploaded_file=None):
 def home():
     weather_info = "রৌদ্রোজ্জ্বল • তাপমাত্রা ২৫°C"
     try:
-        resp = requests.get(
-            "https://api.open-meteo.com/v1/forecast?latitude=23.8103&longitude=90.4125&current=temperature_2m",
-            timeout=3,
-        )
+        resp = requests.get("https://api.open-meteo.com/v1/forecast?latitude=23.8103&longitude=90.4125&current=temperature_2m", timeout=3)
         if resp.status_code == 200:
-            data = resp.json()
-            temp = data.get("current", {}).get("temperature_2m")
+            temp = resp.json().get("current", {}).get("temperature_2m")
             if temp is not None:
                 weather_info = f"ঢাকা আবহাওয়া • তাপমাত্রা {to_bangla_digits(round(temp))}°C"
     except Exception:
@@ -93,78 +138,53 @@ def home():
 @app.route("/ask", methods=["POST"])
 def ask_ai():
     if request.content_type and "multipart/form-data" in request.content_type:
-        query = (request.form.get("message") or request.form.get("query") or "").strip()
-        uploaded_file = request.files.get("file")
-        reply_text, status = generate_gemini_reply(query, uploaded_file)
+        q = (request.form.get("message") or request.form.get("query") or "").strip()
+        txt, st = generate_gemini_reply(q, request.files.get("file"))
     else:
-        req_data = request.get_json(silent=True) or {}
-        query = (req_data.get("message") or req_data.get("query") or "").strip()
-        reply_text, status = generate_gemini_reply(query)
-    return jsonify({"reply": reply_text, "result": reply_text}), status
+        d = request.get_json(silent=True) or {}
+        q = (d.get("message") or d.get("query") or "").strip()
+        txt, st = generate_gemini_reply(q)
+    return jsonify({"reply": txt, "result": txt}), st
 
 
 @app.route("/api/search", methods=["POST"])
 def api_search():
-    req_data = request.get_json(silent=True) or {}
-    query = (req_data.get("query") or req_data.get("message") or "").strip()
-    reply_text, status = generate_gemini_reply(query)
-    return jsonify({"reply": reply_text, "result": reply_text}), status
+    d = request.get_json(silent=True) or {}
+    q = (d.get("query") or d.get("message") or "").strip()
+    txt, st = generate_gemini_reply(q)
+    return jsonify({"reply": txt, "result": txt}), st
 
 
 # ==========================================
-# OTP GENERATION & VERIFICATION (2 Min, Single-Use)
+# OTP, AUTHENTICATION & USER DIRECTORY
 # ==========================================
 @app.route("/api/auth/send-otp", methods=["POST"])
 def send_otp():
     data = request.get_json(silent=True) or {}
     contact = str(data.get("contact") or "").strip().lower()
-    channel = str(data.get("channel") or "sms").strip().lower()  # sms | whatsapp | email
+    channel = str(data.get("channel") or "sms").strip().lower()
     if not contact:
         return jsonify({"ok": False, "error": "ফোন নম্বর বা ইমেইল দিন।"}), 400
-
     code = f"{secrets.randbelow(900000) + 100000}"
-    expires_at = time.time() + OTP_TTL_SECONDS
-    with SIGNAL_LOCK:
-        OTP_STORE[contact] = {
-            "code": code,
-            "expires_at": expires_at,
-            "used": False,
-            "channel": channel,
-        }
-
-    # Optional real Twilio SMS/WhatsApp delivery if configured in Render Environment
+    with DATA_LOCK:
+        OTP_STORE[contact] = {"code": code, "expires_at": time.time() + OTP_TTL_SECONDS, "used": False, "channel": channel}
     delivered_real = False
-    twilio_sid = os.environ.get("TWILIO_ACCOUNT_SID")
-    twilio_token = os.environ.get("TWILIO_AUTH_TOKEN")
-    twilio_from = os.environ.get("TWILIO_FROM_NUMBER")
-    if twilio_sid and twilio_token and twilio_from and channel in ("sms", "whatsapp"):
+    tsid, ttok, tfrom = os.environ.get("TWILIO_ACCOUNT_SID"), os.environ.get("TWILIO_AUTH_TOKEN"), os.environ.get("TWILIO_FROM_NUMBER")
+    if tsid and ttok and tfrom and channel in ("sms", "whatsapp"):
         try:
-            to_num = f"whatsapp:{contact}" if channel == "whatsapp" else contact
-            from_num = f"whatsapp:{twilio_from}" if channel == "whatsapp" else twilio_from
             r = requests.post(
-                f"https://api.twilio.com/2010-04-01/Accounts/{twilio_sid}/Messages.json",
-                auth=(twilio_sid, twilio_token),
-                data={
-                    "From": from_num,
-                    "To": to_num,
-                    "Body": f"আপনার Nasmul OTP কোড: {code} (মেয়াদ ২ মিনিট)",
-                },
+                f"https://api.twilio.com/2010-04-01/Accounts/{tsid}/Messages.json",
+                auth=(tsid, ttok),
+                data={"From": f"whatsapp:{tfrom}" if channel == "whatsapp" else tfrom, "To": f"whatsapp:{contact}" if channel == "whatsapp" else contact, "Body": f"Nasmul OTP: {code} (মেয়াদ ২ মিনিট)"},
                 timeout=5,
             )
             delivered_real = r.status_code in (200, 201)
         except Exception:
             delivered_real = False
-
-    resp_payload = {
-        "ok": True,
-        "channel": channel,
-        "expires_in": OTP_TTL_SECONDS,
-        "delivered_real": delivered_real,
-    }
+    res = {"ok": True, "channel": channel, "expires_in": OTP_TTL_SECONDS, "delivered_real": delivered_real}
     if not delivered_real:
-        # Return demo OTP when real SMS/WhatsApp gateway is not configured
-        resp_payload["demo_otp"] = code
-    return jsonify(resp_payload)
+        res["demo_otp"] = code
+    return jsonify(res)
 
 
 @app.route("/api/auth/verify-otp", methods=["POST"])
@@ -172,27 +192,178 @@ def verify_otp():
     data = request.get_json(silent=True) or {}
     contact = str(data.get("contact") or "").strip().lower()
     code = str(data.get("code") or "").strip()
-    if not contact or not code:
-        return jsonify({"ok": False, "error": "OTP কোড লিখুন।"}), 400
-
-    with SIGNAL_LOCK:
-        record = OTP_STORE.get(contact)
-        if not record:
-            return jsonify({"ok": False, "error": "কোনো OTP পাওয়া যায়নি। আবার OTP পাঠান।"}), 400
-        if record["used"]:
-            return jsonify({"ok": False, "error": "এই OTP ইতিমধ্যেই একবার ব্যবহার করা হয়েছে। নতুন OTP নিন।"}), 400
-        if time.time() > record["expires_at"]:
-            return jsonify({"ok": False, "error": "২ মিনিট পার হয়ে যাওয়ায় OTP-এর মেয়াদ শেষ হয়েছে। নতুন OTP নিন।"}), 400
-        if record["code"] != code:
-            return jsonify({"ok": False, "error": "ভুল OTP কোড দিয়েছেন।"}), 400
-
-        record["used"] = True
-
+    with DATA_LOCK:
+        rec = OTP_STORE.get(contact)
+        if not rec:
+            return jsonify({"ok": False, "error": "OTP পাওয়া যায়নি।"}), 400
+        if rec["used"]:
+            return jsonify({"ok": False, "error": "এই OTP একবার ব্যবহার হয়ে গেছে।"}), 400
+        if time.time() > rec["expires_at"]:
+            return jsonify({"ok": False, "error": "২ মিনিট পার হওয়ায় OTP-এর মেয়াদ শেষ।"}), 400
+        if rec["code"] != code:
+            return jsonify({"ok": False, "error": "ভুল OTP কোড।"}), 400
+        rec["used"] = True
     return jsonify({"ok": True})
 
 
+@app.route("/api/auth/signup", methods=["POST"])
+def auth_signup():
+    d = request.get_json(silent=True) or {}
+    name = str(d.get("name") or "").strip()
+    contact = str(d.get("contact") or "").strip().lower()
+    password = str(d.get("password") or "")
+    if not name or not contact or len(password) < 8:
+        return jsonify({"ok": False, "error": "সঠিক নাম, নম্বর/ইমেইল ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন।"}), 400
+    with DATA_LOCK:
+        for u in USERS_DB.values():
+            if u.get("contact", "").lower() == contact or u.get("handle", "").lower() == contact:
+                return jsonify({"ok": False, "error": "এই নম্বর বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।"}), 400
+        uid = str(int(time.time() * 1000))
+        user = {
+            "id": uid, "name": name, "handle": contact, "contact": contact,
+            "password_hash": hash_pw(password), "dob": d.get("dob", ""), "gender": d.get("gender", ""),
+            "bio": d.get("bio") or f"{d.get('gender', '')} • Nasmul ব্যবহারকারী",
+            "avatar": f"https://placehold.co/150x150/6366f1/ffffff?text={name[0].upper()}",
+            "cover": "https://placehold.co/1200x400/6366f1/ffffff?text=Nasmul+Profile",
+            "active": True, "friends": [], "requests": [],
+        }
+        USERS_DB[uid] = user
+        return jsonify({"ok": True, "user": public_user(user)})
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    d = request.get_json(silent=True) or {}
+    contact = str(d.get("contact") or "").strip().lower()
+    password = str(d.get("password") or "")
+    if not contact or len(password) < 8:
+        return jsonify({"ok": False, "error": "ফোন/ইমেইল ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন।"}), 400
+    pw_h = hash_pw(password)
+    with DATA_LOCK:
+        for u in USERS_DB.values():
+            if (u.get("contact", "").lower() == contact or u.get("handle", "").lower() == contact) and u["password_hash"] == pw_h:
+                return jsonify({"ok": True, "user": public_user(u)})
+    return jsonify({"ok": False, "error": "ফোন/ইমেইল বা পাসওয়ার্ড সঠিক নয়।"}), 401
+
+
+@app.route("/api/users/list", methods=["GET"])
+def users_list():
+    with DATA_LOCK:
+        return jsonify({"users": [public_user(u) for u in USERS_DB.values()]})
+
+
+@app.route("/api/users/update", methods=["POST"])
+def users_update():
+    d = request.get_json(silent=True) or {}
+    uid = str(d.get("id") or "")
+    with DATA_LOCK:
+        u = USERS_DB.get(uid)
+        if not u:
+            return jsonify({"ok": False}), 404
+        for field in ("name", "bio", "avatar", "cover", "active"):
+            if field in d and d[field] is not None:
+                u[field] = d[field]
+        return jsonify({"ok": True, "user": public_user(u)})
+
+
+@app.route("/api/friends/action", methods=["POST"])
+def friends_action():
+    d = request.get_json(silent=True) or {}
+    action, me_id, target_id = d.get("action"), str(d.get("me_id") or ""), str(d.get("target_id") or "")
+    with DATA_LOCK:
+        me, target = USERS_DB.get(me_id), USERS_DB.get(target_id)
+        if not me or not target:
+            return jsonify({"ok": False}), 404
+        if action == "request":
+            if me_id not in target["requests"] and me_id not in target["friends"]:
+                target["requests"].append(me_id)
+                NOTIFS_DB.setdefault(target_id, []).insert(0, {
+                    "id": int(time.time() * 1000), "title": f"{me['name']} আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন",
+                    "desc": "Accept বা মুছুন।", "time": "এইমাত্র", "unread": True, "icon": "fa-user-plus text-blue-600"
+                })
+        elif action == "accept":
+            me["requests"] = [i for i in me["requests"] if i != target_id]
+            if target_id not in me["friends"]:
+                me["friends"].append(target_id)
+            if me_id not in target["friends"]:
+                target["friends"].append(me_id)
+        elif action == "reject":
+            me["requests"] = [i for i in me["requests"] if i != target_id]
+        return jsonify({"ok": True, "users": [public_user(u) for u in USERS_DB.values()]})
+
+
 # ==========================================
-# WebRTC CALL SIGNALING & REAL-TIME CHAT
+# SHARED POSTS & NOTIFICATIONS
+# ==========================================
+@app.route("/api/posts", methods=["GET", "POST"])
+def handle_posts():
+    if request.method == "GET":
+        with DATA_LOCK:
+            return jsonify({"posts": list(POSTS_DB)})
+    d = request.get_json(silent=True) or {}
+    action = d.get("action", "create")
+    with DATA_LOCK:
+        if action == "create":
+            POSTS_DB.insert(0, d.get("post"))
+        elif action == "delete":
+            pid, uid = d.get("id"), str(d.get("user_id") or "")
+            POSTS_DB[:] = [p for p in POSTS_DB if not (p["id"] == pid and str(p.get("authorId")) == uid)]
+        elif action == "edit":
+            pid, uid = d.get("id"), str(d.get("user_id") or "")
+            for p in POSTS_DB:
+                if p["id"] == pid and str(p.get("authorId")) == uid:
+                    p["title"] = d.get("title", p.get("title", ""))
+                    p["text"] = d.get("text", p.get("text", ""))
+                    p["category"] = d.get("category", p.get("category", "সাধারণ"))
+        elif action == "react":
+            pid, uid, rtype = d.get("id"), str(d.get("user_id") or ""), d.get("type")
+            for p in POSTS_DB:
+                if p["id"] == pid:
+                    prev = p.setdefault("userReactions", {}).get(uid)
+                    if prev == rtype:
+                        p["reactions"][rtype] = max(0, p["reactions"].get(rtype, 1) - 1)
+                        del p["userReactions"][uid]
+                    else:
+                        if prev:
+                            p["reactions"][prev] = max(0, p["reactions"].get(prev, 1) - 1)
+                        p["reactions"][rtype] = p["reactions"].get(rtype, 0) + 1
+                        p["userReactions"][uid] = rtype
+        elif action == "comment":
+            pid = d.get("id")
+            for p in POSTS_DB:
+                if p["id"] == pid:
+                    p.setdefault("comments", []).append({"author": d.get("author"), "text": d.get("text")})
+        elif action == "tag":
+            pid, uid = d.get("id"), str(d.get("user_id") or "")
+            for p in POSTS_DB:
+                if p["id"] == pid and str(p.get("authorId")) == uid:
+                    p.setdefault("tagged", []).append(d.get("tag_name"))
+        return jsonify({"ok": True, "posts": list(POSTS_DB)})
+
+
+@app.route("/api/notifications", methods=["GET", "POST"])
+def handle_notifications():
+    if request.method == "GET":
+        uid = str(request.args.get("user_id") or "")
+        with DATA_LOCK:
+            return jsonify({"notifications": list(NOTIFS_DB.get(uid, []))})
+    d = request.get_json(silent=True) or {}
+    uid = str(d.get("user_id") or "")
+    action = d.get("action", "add")
+    with DATA_LOCK:
+        lst = NOTIFS_DB.setdefault(uid, [])
+        if action == "add":
+            lst.insert(0, {"id": int(time.time() * 1000), "title": d.get("title"), "desc": d.get("desc", ""), "time": "এইমাত্র", "unread": True, "icon": d.get("icon", "fa-bell text-blue-600")})
+        elif action == "read_all":
+            for n in lst:
+                n["unread"] = False
+        elif action == "clear":
+            NOTIFS_DB[uid] = []
+        return jsonify({"ok": True, "notifications": list(NOTIFS_DB.get(uid, []))})
+
+
+# ==========================================
+# WebRTC CALL SIGNALING & CHAT (With Seen Double-Tick)
 # ==========================================
 @app.route("/api/call/signal", methods=["POST"])
 def send_call_signal():
@@ -201,7 +372,7 @@ def send_call_signal():
     if not target_id:
         return jsonify({"ok": False}), 400
     data["ts"] = time.time()
-    with SIGNAL_LOCK:
+    with DATA_LOCK:
         CALL_SIGNALS.setdefault(target_id, []).append(data)
         CALL_SIGNALS[target_id] = CALL_SIGNALS[target_id][-25:]
     return jsonify({"ok": True})
@@ -212,7 +383,7 @@ def poll_call_signals():
     user_id = str(request.args.get("user_id") or "").strip()
     if not user_id:
         return jsonify({"signals": []})
-    with SIGNAL_LOCK:
+    with DATA_LOCK:
         sigs = CALL_SIGNALS.pop(user_id, [])
     return jsonify({"signals": sigs})
 
@@ -223,8 +394,10 @@ def relay_chat_send():
     room = str(data.get("room") or "").strip()
     if not room:
         return jsonify({"ok": False}), 400
-    with SIGNAL_LOCK:
-        SHARED_CHATS.setdefault(room, []).append(data.get("msg"))
+    msg = data.get("msg") or {}
+    msg["seen"] = False
+    with DATA_LOCK:
+        SHARED_CHATS.setdefault(room, []).append(msg)
         SHARED_CHATS[room] = SHARED_CHATS[room][-100:]
     return jsonify({"ok": True})
 
@@ -232,11 +405,16 @@ def relay_chat_send():
 @app.route("/api/chat/poll", methods=["GET"])
 def relay_chat_poll():
     room = str(request.args.get("room") or "").strip()
+    viewer_id = str(request.args.get("viewer_id") or "").strip()
     if not room:
         return jsonify({"messages": []})
-    with SIGNAL_LOCK:
-        msgs = list(SHARED_CHATS.get(room, []))
-    return jsonify({"messages": msgs})
+    with DATA_LOCK:
+        msgs = SHARED_CHATS.get(room, [])
+        if viewer_id:
+            for m in msgs:
+                if str(m.get("senderId")) != viewer_id:
+                    m["seen"] = True
+        return jsonify({"messages": list(msgs)})
 
 
 if __name__ == "__main__":
