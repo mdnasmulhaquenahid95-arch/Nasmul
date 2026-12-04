@@ -5,7 +5,7 @@ import secrets
 import hashlib
 import threading
 import requests
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 from flask_cors import CORS
 from google import genai
 from google.genai import types
@@ -437,6 +437,45 @@ def relay_chat_poll():
                 if str(m.get("senderId")) != viewer_id:
                     m["seen"] = True
         return jsonify({"messages": list(msgs)})
+
+
+
+# ==========================================
+# FREE PWA APP ROUTES (/manifest.json, /sw.js, /icon.svg)
+# ==========================================
+@app.route("/manifest.json")
+def pwa_manifest():
+    return jsonify({
+        "name": "Nasmul - নাজমুল অ্যাপ",
+        "short_name": "Nasmul",
+        "description": "Nasmul Social, Search, Messenger & AI Studio",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#ffffff",
+        "theme_color": "#2563eb",
+        "icons": [
+            {"src": "/icon.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any maskable"},
+            {"src": "/icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable"}
+        ]
+    })
+
+
+@app.route("/icon.svg")
+def pwa_icon():
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#9333ea"/></linearGradient></defs>
+  <rect width="512" height="512" rx="110" fill="url(#g)"/>
+  <text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold" font-size="290">N</text>
+</svg>"""
+    return Response(svg, mimetype="image/svg+xml")
+
+
+@app.route("/sw.js")
+def pwa_sw():
+    sw_code = """self.addEventListener('install', (e) => { self.skipWaiting(); });
+self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });"""
+    return Response(sw_code, mimetype="application/javascript")
 
 
 if __name__ == "__main__":
