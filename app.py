@@ -1,6 +1,7 @@
 
 import os
 import time
+import secrets
 import threading
 import requests
 from flask import Flask, render_template, request, jsonify
@@ -26,10 +27,11 @@ SYSTEM_INSTRUCTION = (
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 
-# In-memory WebRTC Call Signaling & Real-time Chat Relay
 SIGNAL_LOCK = threading.Lock()
-CALL_SIGNALS = {}   # target_user_id -> list of signal dicts
-SHARED_CHATS = {}   # room_key -> list of message dicts
+CALL_SIGNALS = {}
+SHARED_CHATS = {}
+OTP_STORE = {}  # contact -> {code, expires_at, used, channel}
+OTP_TTL_SECONDS = 120  # 2 minutes
 
 
 def to_bangla_digits(text):
@@ -110,6 +112,86 @@ def api_search():
 
 
 # ==========================================
+# OTP GENERATION & VERIFICATION (2 Min, Single-Use)
+# ==========================================
+@app.route("/api/auth/send-otp", methods=["POST"])
+def send_otp():
+    data = request.get_json(silent=True) or {}
+    contact = str(data.get("contact") or "").strip().lower()
+    channel = str(data.get("channel") or "sms").strip().lower()  # sms | whatsapp | email
+    if not contact:
+        return jsonify({"ok": False, "error": "ফোন নম্বর বা ইমেইল দিন।"}), 400
+
+    code = f"{secrets.randbelow(900000) + 100000}"
+    expires_at = time.time() + OTP_TTL_SECONDS
+    with SIGNAL_LOCK:
+        OTP_STORE[contact] = {
+            "code": code,
+            "expires_at": expires_at,
+            "used": False,
+            "channel": channel,
+        }
+
+    # Optional real Twilio SMS/WhatsApp delivery if configured in Render Environment
+    delivered_real = False
+    twilio_sid = os.environ.get("TWILIO_ACCOUNT_SID")
+    twilio_token = os.environ.get("TWILIO_AUTH_TOKEN")
+    twilio_from = os.environ.get("TWILIO_FROM_NUMBER")
+    if twilio_sid and twilio_token and twilio_from and channel in ("sms", "whatsapp"):
+        try:
+            to_num = f"whatsapp:{contact}" if channel == "whatsapp" else contact
+            from_num = f"whatsapp:{twilio_from}" if channel == "whatsapp" else twilio_from
+            r = requests.post(
+                f"https://api.twilio.com/2010-04-01/Accounts/{twilio_sid}/Messages.json",
+                auth=(twilio_sid, twilio_token),
+                data={
+                    "From": from_num,
+                    "To": to_num,
+                    "Body": f"আপনার Nasmul OTP কোড: {code} (মেয়াদ ২ মিনিট)",
+                },
+                timeout=5,
+            )
+            delivered_real = r.status_code in (200, 201)
+        except Exception:
+            delivered_real = False
+
+    resp_payload = {
+        "ok": True,
+        "channel": channel,
+        "expires_in": OTP_TTL_SECONDS,
+        "delivered_real": delivered_real,
+    }
+    if not delivered_real:
+        # Return demo OTP when real SMS/WhatsApp gateway is not configured
+        resp_payload["demo_otp"] = code
+    return jsonify(resp_payload)
+
+
+@app.route("/api/auth/verify-otp", methods=["POST"])
+def verify_otp():
+    data = request.get_json(silent=True) or {}
+    contact = str(data.get("contact") or "").strip().lower()
+    code = str(data.get("code") or "").strip()
+    if not contact or not code:
+        return jsonify({"ok": False, "error": "OTP কোড লিখুন।"}), 400
+
+    with SIGNAL_LOCK:
+        record = OTP_STORE.get(contact)
+        if not record:
+            return jsonify({"ok": False, "error": "কোনো OTP পাওয়া যায়নি। আবার OTP পাঠান।"}), 400
+        if record["used"]:
+            return jsonify({"ok": False, "error": "এই OTP ইতিমধ্যেই একবার ব্যবহার করা হয়েছে। নতুন OTP নিন।"}), 400
+        if time.time() > record["expires_at"]:
+            return jsonify({"ok": False, "error": "২ মিনিট পার হয়ে যাওয়ায় OTP-এর মেয়াদ শেষ হয়েছে। নতুন OTP নিন।"}), 400
+        if record["code"] != code:
+            return jsonify({"ok": False, "error": "ভুল OTP কোড দিয়েছেন।"}), 400
+
+        record["used"] = True
+
+    return jsonify({"ok": True})
+
+
+# ==========================================
 # WebRTC CALL SIGNALING & REAL-TIME CHAT
 # ==========================================
 @app.route("/api/call/signal", methods=["POST"])
@@ -121,7 +203,6 @@ def send_call_signal():
     data["ts"] = time.time()
     with SIGNAL_LOCK:
         CALL_SIGNALS.setdefault(target_id, []).append(data)
-        # Keep only recent 25 signals per user
         CALL_SIGNALS[target_id] = CALL_SIGNALS[target_id][-25:]
     return jsonify({"ok": True})
 
