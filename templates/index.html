@@ -44,7 +44,7 @@
             <div class="relative" id="notif-wrapper">
                 <button id="notif-bell-btn" onclick="toggleNotifDropdown(event)" class="relative p-2 hover:bg-gray-100 rounded-full text-gray-700 transition"><i class="fa-solid fa-bell text-xl"></i><span id="notif-badge" class="hidden absolute top-0.5 right-0.5 bg-red-500 text-white text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center font-bold shadow">০</span></button>
                 <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50">
-                    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50"><span class="font-bold text-sm text-gray-900">নোটিফিকেশন</span><div class="flex items-center space-x-3 text-xs"><button onclick="markAllNotificationsRead()" class="text-blue-600 hover:underline font-medium">সব পড়া হয়েছে</button><button onclick="closeNotifDropdown(); switchTab('notifications')" class="text-gray-500 hover:text-gray-800">সব দেখুন</button></div></div>
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50"><span class="font-bold text-sm text-gray-900">নোটিফিকেশন</span><div class="flex items-center space-x-3 text-xs"><button onclick="handleNotifClick('${n.linkTab || 'home'}', '${n.linkTarget || ''}')" class="text-blue-600 hover:underline font-medium">সব পড়া হয়েছে</button><button onclick="closeNotifDropdown(); switchTab('notifications')" class="text-gray-500 hover:text-gray-800">সব দেখুন</button></div></div>
                     <div id="notif-dropdown-list" class="max-h-80 overflow-y-auto divide-y divide-gray-100"></div>
                 </div>
             </div>
@@ -174,6 +174,7 @@
                             <button onclick="toggleProfile3Dot(event)" class="p-1.5 hover:bg-white/20 rounded-full transition"><i class="fa-solid fa-ellipsis-vertical text-lg"></i></button>
                             <div id="profile-3dot-menu" class="hidden absolute right-0 mt-2 w-56 bg-white text-gray-800 rounded-2xl shadow-2xl border border-gray-200 p-1.5 z-50 text-xs font-semibold space-y-1">
                                 <button onclick="closeProfile3Dot(); openAuthModal();" class="w-full flex items-center space-x-2.5 px-3 py-2.5 hover:bg-blue-50 rounded-xl text-left text-blue-700"><i class="fa-solid fa-user-plus w-4"></i><span>নতুন আইডি খুলুন / বদলান</span></button>
+                                <button onclick="closeProfile3Dot(); shareProfileLink();" class="w-full flex items-center space-x-2.5 px-3 py-2.5 hover:bg-gray-100 rounded-xl text-left"><i class="fa-solid fa-share-nodes w-4 text-purple-600"></i><span>প্রোফাইল লিংক শেয়ার করুন</span></button>
                                 <button onclick="closeProfile3Dot(); openEditProfileModal();" class="w-full flex items-center space-x-2.5 px-3 py-2.5 hover:bg-gray-100 rounded-xl text-left"><i class="fa-solid fa-pen-to-square w-4"></i><span>প্রোফাইল এডিট করুন</span></button>
                                 <button onclick="closeProfile3Dot(); switchTab('downloads');" class="w-full flex items-center space-x-2.5 px-3 py-2.5 hover:bg-gray-100 rounded-xl text-left"><i class="fa-solid fa-download w-4 text-emerald-600"></i><span>ডাউনলোড (Downloads)</span></button>
                             </div>
@@ -190,7 +191,8 @@
                     <div class="flex flex-col md:flex-row items-center md:items-end justify-between -mt-16 md:-mt-20 mb-4 space-y-4 md:space-y-0">
                         <div class="flex flex-col md:flex-row items-center md:items-end space-y-3 md:space-y-0 md:space-x-5 text-center md:text-left">
                             <div class="relative"><img id="profile-avatar-image" src="https://placehold.co/150x150/3b82f6/ffffff?text=Nazmul" class="w-32 h-32 md:w-36 md:h-36 rounded-full object-cover border-4 border-white shadow-lg bg-white"><button onclick="triggerAvatarUpload()" class="absolute bottom-2 right-2 bg-gray-800 text-white p-2.5 rounded-full shadow-md"><i class="fa-solid fa-camera text-sm"></i></button><input type="file" id="avatar-file-input" class="hidden" accept="image/*" onchange="handleAvatarUpload(event)"></div>
-                            <div><h2 id="profile-display-name" class="text-2xl font-bold text-gray-900">মো:নাজমুল হক নাহিদ</h2><p id="profile-display-handle" class="text-xs text-blue-600 font-semibold">@nasmul_official</p><p id="profile-display-bio" class="text-sm text-gray-500 mt-0.5">ডিজিটাল ক্রিয়েটর ও ডেভেলপার 🚀</p><p class="text-xs font-bold text-gray-700 mt-1"><i class="fa-solid fa-user-group text-blue-600 mr-1"></i>মোট বন্ধু: <span id="profile-friends-count">০</span> জন</p></div>
+                            <div><h2 id="profile-display-name" class="text-2xl font-bold text-gray-900">মো:নাজমুল হক নাহিদ</h2><p id="profile-display-handle" class="text-xs text-blue-600 font-semibold">@nasmul_official</p><p id="profile-display-bio" class="text-sm text-gray-500 mt-0.5">ডিজিটাল ক্রিয়েটর ও ডেভেলপার 🚀</p>
+                                <p id="profile-display-details" class="text-xs text-gray-600 mt-0.5"></p><p class="text-xs font-bold text-gray-700 mt-1"><i class="fa-solid fa-user-group text-blue-600 mr-1"></i>মোট বন্ধু: <span id="profile-friends-count">০</span> জন</p></div>
                         </div>
                         <button onclick="openCreatePostModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-plus mr-1"></i>পোস্ট করুন</button>
                     </div>
@@ -285,6 +287,10 @@
                 <div><h2 class="text-xl font-bold flex items-center space-x-2"><i class="fa-solid fa-download"></i><span>ডাউনলোড (Downloads)</span></h2><p class="text-xs opacity-90 mt-1">ডাউনলোড করা ফাইল চালান। মুছতে চাইলে ফাইলের ওপর চাপ দিয়ে ধরে রাখুন।</p></div>
                 <div><input type="file" id="download-local-media" class="hidden" accept="image/*,video/*,audio/*" onchange="addLocalMediaToDownloads(event)"><button onclick="document.getElementById('download-local-media').click()" class="bg-white text-emerald-700 font-bold px-3.5 py-2 rounded-full text-xs shadow">+ গ্যালারি থেকে যোগ করুন</button></div>
             </div>
+            <div class="flex space-x-2 text-xs font-bold">
+                <button onclick="setDownloadsTab('public')" id="dl-tab-public" class="px-4 py-2 rounded-full bg-emerald-600 text-white">সব ডাউনলোড</button>
+                <button onclick="setDownloadsTab('private')" id="dl-tab-private" class="px-4 py-2 rounded-full bg-gray-200 text-gray-700"><i class="fa-solid fa-lock mr-1"></i>Private ফোল্ডার</button>
+            </div>
             <div id="downloads-container" class="space-y-3"></div>
         </div>
 
@@ -308,7 +314,8 @@
                 </div>
 
                 <div id="chat-inbox-view" class="p-4 space-y-2">
-                    <p class="text-xs font-bold text-gray-500 uppercase px-1">চ্যাট বা গ্রুপে ট্যাপ করুন:</p>
+                    <input type="text" id="chat-friend-search" oninput="renderChatInbox()" placeholder="🔍 বন্ধু বা গ্রুপ খুঁজুন..." class="w-full px-3.5 py-2 bg-gray-50 border rounded-full text-xs outline-none">
+                    <p class="text-xs font-bold text-gray-500 uppercase px-1">চ্যাট বা গ্রুপে ট্যাপ করুন (ডিলিট করতে ধরে রাখুন):</p>
                     <div id="chat-users-list" class="space-y-2"></div>
                 </div>
 
@@ -340,7 +347,7 @@
         <!-- TAB 6: NOTIFICATIONS -->
         <div id="tab-notifications" class="space-y-4 hidden">
             <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
-                <div class="flex items-center justify-between mb-4 border-b border-gray-100 pb-3"><h2 class="text-xl font-bold text-gray-900">নোটিফিকেশন তালিকা</h2><div class="flex items-center space-x-3 text-xs"><button onclick="markAllNotificationsRead()" class="text-blue-600 font-semibold">সব পড়া হয়েছে</button><button onclick="clearAllNotifications()" class="text-red-500 font-semibold">সব মুছুন</button></div></div>
+                <div class="flex items-center justify-between mb-4 border-b border-gray-100 pb-3"><h2 class="text-xl font-bold text-gray-900">নোটিফিকেশন তালিকা</h2><div class="flex items-center space-x-3 text-xs"><button onclick="handleNotifClick('${n.linkTab || 'home'}', '${n.linkTarget || ''}')" class="text-blue-600 font-semibold">সব পড়া হয়েছে</button><button onclick="clearAllNotifications()" class="text-red-500 font-semibold">সব মুছুন</button></div></div>
                 <div id="notifContainer" class="space-y-2 text-xs"></div>
             </div>
         </div>
@@ -383,6 +390,7 @@
 
         <div class="flex items-center space-x-4">
             <button onclick="acceptIncomingWebRTCCall()" id="call-answer-btn" class="hidden px-5 py-3 rounded-full bg-green-600 hover:bg-green-700 text-xs font-bold flex items-center space-x-1.5 shadow-lg"><i class="fa-solid fa-phone"></i><span>রিসিভ করুন</span></button>
+            <button onclick="flipCallCamera()" class="w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600 flex items-center justify-center text-lg" title="ক্যামেরা ঘোরান"><i class="fa-solid fa-camera-rotate"></i></button>
             <button onclick="toggleCallMute()" id="call-mute-btn" class="w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600 flex items-center justify-center text-lg"><i class="fa-solid fa-microphone"></i></button>
             <button onclick="endWebRTCCall(true)" class="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 flex items-center justify-center text-xl shadow-lg"><i class="fa-solid fa-phone-slash"></i></button>
         </div>
@@ -412,6 +420,7 @@
                 <button type="button" onclick="setPostType('কবিতা')" class="post-type-btn px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-medium" data-type="কবিতা">✍️ কবিতা</button>
                 <button type="button" onclick="setPostType('ছবি')" class="post-type-btn px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-medium" data-type="ছবি">🖼️ ছবি</button>
                 <button type="button" onclick="setPostType('ভিডিও')" class="post-type-btn px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-medium" data-type="ভিডিও">🎬 ভিডিও</button>
+                <button type="button" onclick="setPostType('শর্ট')" class="post-type-btn px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-medium" data-type="শর্ট">📱 শর্ট ভিডিও</button>
                 <button type="button" onclick="setPostType('গান')" class="post-type-btn px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-medium" data-type="গান">🎵 গান/অডিও</button>
             </div>
             <input type="text" id="new-post-title" placeholder="ছবি, গান বা ভিডিওর নাম লিখুন (সার্চ ও ডাউনলোডের জন্য)..." class="w-full p-2.5 bg-gray-50 border rounded-xl text-xs outline-none">
@@ -506,7 +515,9 @@
     <div id="edit-profile-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="closeModal('edit-profile-modal')">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between border-b pb-2"><h3 class="font-bold text-base text-gray-900">প্রোফাইল এডিট করুন</h3><button onclick="closeModal('edit-profile-modal')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button></div>
-            <input type="text" id="editNameInput" placeholder="আপনার নাম" class="w-full p-3 bg-gray-50 border rounded-xl text-xs"><input type="text" id="editBioInput" placeholder="বায়ো" class="w-full p-3 bg-gray-50 border rounded-xl text-xs"><button onclick="saveProfileChanges()" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl text-xs">সেভ করুন</button>
+            <input type="text" id="editNameInput" placeholder="আপনার নাম" class="w-full p-3 bg-gray-50 border rounded-xl text-xs"><input type="text" id="editBioInput" placeholder="বায়ো (সংক্ষিপ্ত পরিচিতি)" class="w-full p-3 bg-gray-50 border rounded-xl text-xs">
+            <input type="text" id="editEduInput" placeholder="পড়াশোনা (যেমন: ঢাকা কলেজ / বিশ্ববিদ্যালয়)" class="w-full p-3 bg-gray-50 border rounded-xl text-xs">
+            <input type="text" id="editWorkInput" placeholder="পেশা / কাজ (যেমন: শিক্ষার্থী / ডেভেলপার)" class="w-full p-3 bg-gray-50 border rounded-xl text-xs"><button onclick="saveProfileChanges()" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl text-xs">সেভ করুন</button>
         </div>
     </div>
 
@@ -514,7 +525,28 @@
     <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="closeModal('settings-modal')">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between border-b pb-2"><h3 class="font-bold text-base text-gray-900"><i class="fa-solid fa-gear mr-1.5 text-blue-600"></i>সেটিংস (Settings)</h3><button onclick="closeModal('settings-modal')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button></div>
-            <div class="space-y-2"><label class="text-xs font-bold text-gray-700 block">ওয়েবসাইটের ভাষা নির্বাচন করুন:</label><select id="app-lang-select" onchange="changeAppLanguage(this.value)" class="w-full p-3 bg-gray-50 border rounded-xl text-xs font-semibold"><option value="bn">বাংলা (Bengali)</option><option value="en">English</option><option value="ar">العربية</option><option value="hi">हिन्दी</option></select></div>
+            <div class="space-y-2"><label class="text-xs font-bold text-gray-700 block">ওয়েবসাইটের ভাষা নির্বাচন করুন:</label><select id="app-lang-select" onchange="changeAppLanguage(this.value)" class="w-full p-3 bg-gray-50 border rounded-xl text-xs font-semibold">
+                    <option value="bn">বাংলা (Bengali)</option>
+                    <option value="en">English (ইংরেজি)</option>
+                    <option value="ar">العربية (Arabic)</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                    <option value="ur">اردو (Urdu)</option>
+                    <option value="es">Español (Spanish)</option>
+                    <option value="fr">Français (French)</option>
+                    <option value="de">Deutsch (German)</option>
+                    <option value="pt">Português (Portuguese)</option>
+                    <option value="ru">Русский (Russian)</option>
+                    <option value="ja">日本語 (Japanese)</option>
+                    <option value="ko">한국어 (Korean)</option>
+                    <option value="zh">中文 (Chinese)</option>
+                    <option value="tr">Türkçe (Turkish)</option>
+                    <option value="id">Bahasa Indonesia</option>
+                    <option value="ms">Bahasa Melayu</option>
+                    <option value="it">Italiano (Italian)</option>
+                    <option value="th">ไทย (Thai)</option>
+                    <option value="vi">Tiếng Việt (Vietnamese)</option>
+                    <option value="fa">فارسی (Persian)</option>
+                </select></div>
             <div class="flex items-center justify-between bg-gray-50 p-3 rounded-xl border"><span class="text-xs font-bold text-gray-700">ডার্ক মোড (Dark Mode)</span><button onclick="toggleDarkMode()" class="px-3 py-1.5 rounded-full bg-gray-800 text-white text-xs font-semibold">চালু / বন্ধ</button></div>
         </div>
     </div>
@@ -546,7 +578,7 @@
         let serverUsers = [];
         let serverPosts = [];
         let serverNotifs = [];
-        let currentSearchFilter = 'all', activeCameraStream = null, activeScreenStream = null, cameraFacingMode = 'environment', cameraTarget = 'search';
+        let downloadsMode = 'public', privateUnlocked = false, callFacingMode = 'user', currentSearchFilter = 'all', activeCameraStream = null, activeScreenStream = null, cameraFacingMode = 'environment', cameraTarget = 'search';
         let selectedAIFile = null, autoVoiceReply = false, selectedPostType = 'সাধারণ', selectedPostMedia = null, editingPostId = null, playerLocked = false;
         let currentChatTarget = null, callStream = null, peerConn = null, incomingOfferData = null, callTimerInterval = null, ringInterval = null, callTimeoutTimer = null, callMuted = false, longPressTimer = null, currentAISessionId = null;
         let otpTimerInterval = null, pendingSignupData = null;
@@ -621,6 +653,8 @@
             document.getElementById('profile-display-name').innerText = u.name;
             document.getElementById('profile-display-handle').innerText = u.handle || '@nasmul';
             document.getElementById('profile-display-bio').innerText = u.bio || '';
+            const det = [u.work ? `💼 ${u.work}` : '', u.education ? `🎓 ${u.education}` : ''].filter(Boolean).join(' • ');
+            document.getElementById('profile-display-details').innerText = det;
             document.getElementById('profile-friends-count').innerText = toBanglaDigits((u.friends || []).length);
             const actBtn = document.getElementById('active-status-btn');
             if (actBtn) { const on = u.active !== false; actBtn.textContent = on ? 'চালু আছে (ON)' : 'বন্ধ আছে (OFF)'; actBtn.className = on ? 'px-4 py-1.5 rounded-full bg-green-600 text-white font-bold' : 'px-4 py-1.5 rounded-full bg-gray-500 text-white font-bold'; }
@@ -773,7 +807,18 @@
             const c = document.getElementById('posts-container'), pc = document.getElementById('profile-posts-list'), me = getActiveUser(), vids = [me.id, ...(me.friends || []), '1', '2', '3'];
             c.innerHTML = ''; if (currentSearchFilter === 'web' && qt) return;
             const feed = qt ? pa : pa.filter(p => vids.includes(String(p.authorId || '1')));
-            c.innerHTML = feed.length ? feed.map(p => buildPostCardHtml(p)).join('') : `<div class="bg-white rounded-3xl p-6 text-center text-gray-500 border text-sm">কোনো পোস্ট পাওয়া যায়নি।</div>`;
+            const shorts = pa.filter(p => p.category === 'শর্ট' && p.mediaUrl);
+            const shortsStrip = shorts.length ? `<div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-2"><h4 class="text-xs font-bold text-red-600 flex items-center space-x-1.5"><i class="fa-solid fa-bolt"></i><span>শর্ট ভিডিও (Shorts)</span></h4><div class="flex space-x-3 overflow-x-auto no-scrollbar pb-1">${shorts.map(s => `<div class="min-w-[150px] w-40 bg-black rounded-2xl overflow-hidden relative shrink-0"><video src="${s.mediaUrl}" controls class="w-full h-56 object-cover"></video><p class="text-[10px] text-white p-1.5 bg-black/70 truncate">${escapeHtml(s.title || s.text || s.name)}</p></div>`).join('')}</div></div>` : '';
+            if (!feed.length) { c.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center text-gray-500 border text-sm">কোনো পোস্ট পাওয়া যায়নি।</div>`; }
+            else {
+                let outHtml = '';
+                feed.forEach((p, idx) => {
+                    outHtml += buildPostCardHtml(p);
+                    if (idx === 1 && shortsStrip) outHtml += shortsStrip;
+                });
+                if (feed.length <= 1 && shortsStrip) outHtml += shortsStrip;
+                c.innerHTML = outHtml;
+            }
             if (pc) { const mp = pa.filter(p => String(p.authorId || '1') === me.id); pc.innerHTML = mp.length ? mp.map(p => buildPostCardHtml(p)).join('') : `<div class="bg-white rounded-3xl p-6 text-center text-xs text-gray-500 border">এই আইডি থেকে এখনো কোনো পোস্ট করা হয়নি।</div>`; }
         }
         function buildPostCardHtml(p) {
@@ -843,11 +888,12 @@
         function openCreateGroupModal() { const me = getActiveUser(), others = serverUsers.filter(u => u.id !== me.id); document.getElementById('group-member-checks').innerHTML = others.map(u => `<label class="flex items-center space-x-2 p-2 bg-gray-50 rounded-xl cursor-pointer text-xs"><input type="checkbox" class="grp-mem-cb" value="${u.id}"><img src="${u.avatar}" class="w-7 h-7 rounded-full"><span>${escapeHtml(u.name)}</span></label>`).join(''); document.getElementById('create-group-modal').classList.remove('hidden'); }
         function submitCreateGroup() { const name = document.getElementById('new-group-name').value.trim(), members = [getActiveUser().id, ...Array.from(document.querySelectorAll('.grp-mem-cb:checked')).map(cb => cb.value)]; if (!name) return alert('গ্রুপের নাম দিন।'); if (members.length < 2) return alert('অন্তত একজন বন্ধু বাছুন।'); const gs = JSON.parse(localStorage.getItem('nasmulGroups')) || []; gs.unshift({ id: `grp_${Date.now()}`, name, members, avatar: `https://placehold.co/60x60/8b5cf6/ffffff?text=${encodeURIComponent(name[0])}` }); localStorage.setItem('nasmulGroups', JSON.stringify(gs)); document.getElementById('new-group-name').value = ''; closeModal('create-group-modal'); renderChatInbox(); }
         function renderChatInbox() {
-            const me = getActiveUser(), peers = serverUsers.filter(u => u.id !== me.id), gs = (JSON.parse(localStorage.getItem('nasmulGroups')) || []).filter(g => g.members.includes(me.id));
+            const me = getActiveUser(), cq = (document.getElementById('chat-friend-search')?.value || '').toLowerCase().trim(), peers = serverUsers.filter(u => u.id !== me.id && (!cq || u.name.toLowerCase().includes(cq))), gs = (JSON.parse(localStorage.getItem('nasmulGroups')) || []).filter(g => g.members.includes(me.id));
             const gh = gs.map(g => `<div onclick="openChatRoom('group', '${g.id}')" class="flex items-center justify-between p-3 rounded-2xl border bg-purple-50/70 hover:bg-purple-100 cursor-pointer"><div class="flex items-center space-x-3"><img src="${g.avatar}" class="w-11 h-11 rounded-full"><div><p class="text-sm font-bold">${escapeHtml(g.name)} <span class="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded-full">গ্রুপ</span></p><p class="text-[11px] text-gray-500">${toBanglaDigits(g.members.length)} জন</p></div></div><i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i></div>`).join('');
-            const ph = peers.map(u => `<div onclick="openChatRoom('user', '${u.id}')" class="flex items-center justify-between p-3 rounded-2xl border bg-gray-50 hover:bg-blue-50 cursor-pointer"><div class="flex items-center space-x-3"><div class="relative"><img src="${u.avatar}" class="w-11 h-11 rounded-full">${u.active !== false ? '<span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>' : ''}</div><div><p class="text-sm font-bold">${escapeHtml(u.name)}</p><p class="text-[11px] ${u.active !== false ? 'text-green-600' : 'text-gray-400'}">${u.active !== false ? 'Active now' : 'Offline'}</p></div></div><i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i></div>`).join('');
+            const ph = peers.map(u => `<div onclick="openChatRoom('user', '${u.id}')" onmousedown="startChatLongPress('${u.id}')" onmouseup="cancelLongPress()" ontouchstart="startChatLongPress('${u.id}')" ontouchend="cancelLongPress()" class="flex items-center justify-between p-3 rounded-2xl border bg-gray-50 hover:bg-blue-50 cursor-pointer"><div class="flex items-center space-x-3"><div class="relative"><img src="${u.avatar}" class="w-11 h-11 rounded-full">${u.active !== false ? '<span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>' : ''}</div><div><p class="text-sm font-bold">${escapeHtml(u.name)}</p><p class="text-[11px] ${u.active !== false ? 'text-green-600' : 'text-gray-400'}">${u.active !== false ? 'Active now' : 'Offline'}</p></div></div><i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i></div>`).join('');
             document.getElementById('chat-users-list').innerHTML = gh + ph;
         }
+        function startChatLongPress(uid) { longPressTimer = setTimeout(async () => { if (confirm('এই চ্যাট হিস্ট্রি কি মুছে ফেলতে চান?')) { const room = [String(getActiveUser().id), String(uid)].sort().join('_'); await fetch('/api/chat/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room }) }); const c = JSON.parse(localStorage.getItem('nasmulChats')) || {}; delete c[room]; localStorage.setItem('nasmulChats', JSON.stringify(c)); alert('চ্যাট মুছে ফেলা হয়েছে।'); } }, 550); }
         function openChatRoom(kind, id) { currentChatTarget = { kind, id }; document.getElementById('chat-inbox-view').classList.add('hidden'); document.getElementById('chat-room-view').classList.remove('hidden'); loadChatConversation(); syncChatRoom(); }
         function backToChatInbox() { currentChatTarget = null; document.getElementById('chat-room-view').classList.add('hidden'); document.getElementById('chat-inbox-view').classList.remove('hidden'); }
         function openChatWith(pid) { switchTab('chat'); openChatRoom('user', pid); }
@@ -867,8 +913,8 @@
             }).join('') : `<p class="text-center text-gray-400 py-8">কথোপকথন শুরু করুন...</p>`;
             box.scrollTop = box.scrollHeight;
         }
-        async function sendChatMessage() { const i = document.getElementById('chat-text-input'), t = i.value.trim(); if (!t || !currentChatTarget) return; const me = getActiveUser(), room = getRoomKey(), msg = { senderId: me.id, senderName: me.name, text: t, time: 'এইমাত্র', seen: false }; const c = JSON.parse(localStorage.getItem('nasmulChats')) || {}; if (!c[room]) c[room] = []; c[room].push(msg); localStorage.setItem('nasmulChats', JSON.stringify(c)); i.value = ''; loadChatConversation(); fetch('/api/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room, msg }) }).catch(() => {}); }
-        function sendChatMedia(e) { const f = e.target.files[0]; if (!f || !currentChatTarget) return; const mt = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : 'audio', r = new FileReader(); r.onload = (ev) => { const me = getActiveUser(), room = getRoomKey(), msg = { senderId: me.id, senderName: me.name, text: f.name, mediaUrl: ev.target.result, mediaType: mt, time: 'এইমাত্র', seen: false }; const c = JSON.parse(localStorage.getItem('nasmulChats')) || {}; if (!c[room]) c[room] = []; c[room].push(msg); try { localStorage.setItem('nasmulChats', JSON.stringify(c)); } catch (err) {} loadChatConversation(); fetch('/api/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room, msg }) }).catch(() => {}); }; r.readAsDataURL(f); e.target.value = ''; }
+        async function sendChatMessage() { const i = document.getElementById('chat-text-input'), t = i.value.trim(); if (!t || !currentChatTarget) return; const me = getActiveUser(), room = getRoomKey(), msg = { senderId: me.id, senderName: me.name, text: t, time: 'এইমাত্র', seen: false }; const c = JSON.parse(localStorage.getItem('nasmulChats')) || {}; if (!c[room]) c[room] = []; c[room].push(msg); localStorage.setItem('nasmulChats', JSON.stringify(c)); i.value = ''; loadChatConversation(); fetch('/api/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room, msg, to_user: currentChatTarget.kind === 'user' ? currentChatTarget.id : '' }) }).catch(() => {}); }
+        function sendChatMedia(e) { const f = e.target.files[0]; if (!f || !currentChatTarget) return; const mt = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : 'audio', r = new FileReader(); r.onload = (ev) => { const me = getActiveUser(), room = getRoomKey(), msg = { senderId: me.id, senderName: me.name, text: f.name, mediaUrl: ev.target.result, mediaType: mt, time: 'এইমাত্র', seen: false }; const c = JSON.parse(localStorage.getItem('nasmulChats')) || {}; if (!c[room]) c[room] = []; c[room].push(msg); try { localStorage.setItem('nasmulChats', JSON.stringify(c)); } catch (err) {} loadChatConversation(); fetch('/api/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room, msg, to_user: currentChatTarget.kind === 'user' ? currentChatTarget.id : '' }) }).catch(() => {}); }; r.readAsDataURL(f); e.target.value = ''; }
 
         function playRingBeep() { try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'sine'; osc.frequency.value = 440; g.gain.setValueAtTime(0.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.55); } catch (e) {} }
         async function sendSignal(toId, payload) { await fetch('/api/call/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: toId, from: getActiveUser().id, fromName: getActiveUser().name, fromAvatar: getActiveUser().avatar, ...payload }) }).catch(() => {}); }
@@ -900,6 +946,24 @@
         }
         async function acceptIncomingWebRTCCall() { if (!incomingOfferData) return; clearInterval(ringInterval); document.getElementById('call-answer-btn').classList.add('hidden'); const isV = !!incomingOfferData.isVideo; try { callStream = await navigator.mediaDevices.getUserMedia({ video: isV, audio: true }); if (isV) { const lv = document.getElementById('call-local-video'); lv.srcObject = callStream; lv.classList.remove('hidden'); } peerConn = createPeerConnection(incomingOfferData.from, isV); callStream.getTracks().forEach(t => peerConn.addTrack(t, callStream)); await peerConn.setRemoteDescription(new RTCSessionDescription(incomingOfferData.sdp)); const answer = await peerConn.createAnswer(); await peerConn.setLocalDescription(answer); await sendSignal(incomingOfferData.from, { type: 'answer', sdp: answer }); startCallConnectedTimer(); } catch (e) { document.getElementById('call-status-text').innerText = 'মাইক/ক্যামেরা চালু করা যায়নি।'; } }
         function startCallConnectedTimer() { document.getElementById('call-status-text').innerText = 'কথা বলুন (সংযুক্ত)'; const te = document.getElementById('call-timer'); te.classList.remove('hidden'); te.innerText = '00:00'; let sec = 0; clearInterval(callTimerInterval); callTimerInterval = setInterval(() => { sec++; te.innerText = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }, 1000); }
+        async function flipCallCamera() {
+            if (!callStream) return;
+            callFacingMode = callFacingMode === 'user' ? 'environment' : 'user';
+            try {
+                const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: callFacingMode }, audio: true });
+                const newTrack = newStream.getVideoTracks()[0];
+                const oldTrack = callStream.getVideoTracks()[0];
+                if (oldTrack) { oldTrack.stop(); callStream.removeTrack(oldTrack); }
+                if (newTrack) {
+                    callStream.addTrack(newTrack);
+                    document.getElementById('call-local-video').srcObject = callStream;
+                    if (peerConn) {
+                        const sender = peerConn.getSenders().find(s => s.track && s.track.kind === 'video');
+                        if (sender) sender.replaceTrack(newTrack);
+                    }
+                }
+            } catch (e) {}
+        }
         function toggleCallMute() { callMuted = !callMuted; if (callStream) callStream.getAudioTracks().forEach(t => (t.enabled = !callMuted)); document.getElementById('call-mute-btn').innerHTML = callMuted ? '<i class="fa-solid fa-microphone-slash text-red-400"></i>' : '<i class="fa-solid fa-microphone"></i>'; }
         function endWebRTCCall(notify = true) { clearInterval(ringInterval); clearInterval(callTimerInterval); clearTimeout(callTimeoutTimer); if (notify && currentChatTarget?.kind === 'user') { sendSignal(currentChatTarget.id, { type: 'end' }); fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: currentChatTarget.id, action: 'add', title: `${getActiveUser().name} কল দিয়েছিলেন (Missed Call)`, icon: 'fa-phone-slash text-red-600' }) }); } if (notify && incomingOfferData) sendSignal(incomingOfferData.from, { type: 'end' }); if (callStream) { callStream.getTracks().forEach(t => t.stop()); callStream = null; } if (peerConn) { peerConn.close(); peerConn = null; } incomingOfferData = null; document.getElementById('call-remote-video').classList.add('hidden'); document.getElementById('call-local-video').classList.add('hidden'); document.getElementById('call-modal').classList.add('hidden'); }
 
@@ -924,9 +988,39 @@
         async function generateAIContent() { const inp = document.getElementById('ai-prompt-input'), prompt = inp.value.trim(), fs = selectedAIFile; if (!prompt && !fs) return; const lw = prompt.toLowerCase(); if (!fs && (lw.includes('ভিডিও') || lw.includes('কার্টুন') || lw.includes('video') || lw.includes('cartoon')) && (lw.includes('বানা') || lw.includes('তৈরি'))) return generateCartoonVideo(prompt); if (!fs && (lw.includes('গান') || lw.includes('song') || lw.includes('music')) && (lw.includes('বানা') || lw.includes('তৈরি') || lw.includes('দাও'))) return generateRealSongWithAudio(prompt); saveAIMessage('user', prompt || fs.name); inp.value = ''; clearAIAttachment(); const box = document.getElementById('aiChatBox'), lid = `ai-l-${Date.now()}`; box.innerHTML += `<div id="${lid}" class="bg-purple-50 p-3 rounded-2xl text-gray-500">Nasmul AI বিশ্লেষণ করছে...</div>`; box.scrollTop = box.scrollHeight; const fp = buildConversationContextPrompt(prompt); let ans = ''; try { const res = fs ? await fetch('/ask', { method: 'POST', body: (() => { const fd = new FormData(); fd.append('message', fp); fd.append('file', fs); return fd; })() }) : await fetch('/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: fp }) }); const d = await res.json(); ans = d.reply || d.result || 'উত্তর পাওয়া যায়নি।'; } catch (e) { ans = 'সার্ভার সংযোগে সমস্যা।'; } document.getElementById(lid)?.remove(); saveAIMessage('ai', ans); if (autoVoiceReply) speakText(ans); }
 
         function downloadPostMedia(id) { const p = serverPosts.find(x => x.id === id); if (!p || !p.mediaUrl) return; const dt = p.title || p.mediaName || `${p.name}_media`, l = JSON.parse(localStorage.getItem('nasmulDownloads')) || []; l.unshift({ id: Date.now(), title: dt, type: p.mediaType, url: p.mediaUrl, size: 'সেভ করা' }); try { localStorage.setItem('nasmulDownloads', JSON.stringify(l)); } catch (e) {} renderDownloads(); const a = document.createElement('a'); a.href = p.mediaUrl; a.download = dt; a.target = '_blank'; a.click(); alert(`"${dt}" ডাউনলোড অপশনে সেভ হয়েছে!`); }
-        function renderDownloads() { const list = JSON.parse(localStorage.getItem('nasmulDownloads')) || [], html = list.length ? list.map(d => `<div onmousedown="startDownloadLongPress(${d.id}, event)" onmouseup="cancelLongPress()" ontouchstart="startDownloadLongPress(${d.id}, event)" ontouchend="cancelLongPress()" class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between gap-3 cursor-pointer"><div class="flex items-center space-x-3 min-w-0"><div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i class="fa-solid ${d.type === 'audio' ? 'fa-music' : d.type === 'image' ? 'fa-image' : 'fa-film'} text-lg"></i></div><div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-gray-900 truncate">${escapeHtml(d.title)}</p><p class="text-[11px] text-gray-500">${escapeHtml(d.type)} • ${escapeHtml(d.size || 'ডাউনলোড')} • মুছতে ধরে রাখুন</p></div></div><div class="flex items-center space-x-2 shrink-0">${d.type !== 'image' ? `<button onclick="event.stopPropagation(); openMediaPlayer(${d.id})" class="bg-emerald-600 text-white px-3.5 py-2 rounded-full text-xs font-bold"><i class="fa-solid fa-play mr-1"></i>চালান</button>` : `<a href="${d.url}" download="${escapeHtml(d.title)}" onclick="event.stopPropagation()" class="bg-blue-600 text-white px-3.5 py-2 rounded-full text-xs font-bold">দেখুন</a>`}</div></div>`).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 border">কোনো ডাউনলোড করা ফাইল নেই।</div>`; if (document.getElementById('downloads-container')) document.getElementById('downloads-container').innerHTML = html; if (document.getElementById('profile-downloads-list')) document.getElementById('profile-downloads-list').innerHTML = html; }
+        function setDownloadsTab(mode) {
+            if (mode === 'private' && !privateUnlocked) {
+                let pin = localStorage.getItem('nasmulPrivatePin');
+                if (!pin) {
+                    const newPin = prompt('Private ফোল্ডারের জন্য ৪-৮ ডিজিটের পাসওয়ার্ড সেট করুন:');
+                    if (!newPin || newPin.length < 4) return alert('কমপক্ষে ৪ ডিজিটের পাসওয়ার্ড দিন।');
+                    localStorage.setItem('nasmulPrivatePin', newPin);
+                    privateUnlocked = true;
+                } else {
+                    const entered = prompt('Private ফোল্ডার খুলতে পাসওয়ার্ড দিন:');
+                    if (entered !== pin) return alert('ভুল পাসওয়ার্ড!');
+                    privateUnlocked = true;
+                }
+            }
+            downloadsMode = mode;
+            document.getElementById('dl-tab-public').className = mode === 'public' ? 'px-4 py-2 rounded-full bg-emerald-600 text-white' : 'px-4 py-2 rounded-full bg-gray-200 text-gray-700';
+            document.getElementById('dl-tab-private').className = mode === 'private' ? 'px-4 py-2 rounded-full bg-purple-700 text-white' : 'px-4 py-2 rounded-full bg-gray-200 text-gray-700';
+            renderDownloads();
+        }
+        function togglePrivateDownload(id) {
+            const list = JSON.parse(localStorage.getItem('nasmulDownloads')) || [];
+            const item = list.find(d => d.id === id);
+            if (item) { item.isPrivate = !item.isPrivate; localStorage.setItem('nasmulDownloads', JSON.stringify(list)); renderDownloads(); }
+        }
+        function renderDownloads() {
+            const all = JSON.parse(localStorage.getItem('nasmulDownloads')) || [];
+            const list = all.filter(d => downloadsMode === 'private' ? !!d.isPrivate : !d.isPrivate);
+            const html = list.length ? list.map(d => `<div onmousedown="startDownloadLongPress(${d.id}, event)" onmouseup="cancelLongPress()" ontouchstart="startDownloadLongPress(${d.id}, event)" ontouchend="cancelLongPress()" class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between gap-3 cursor-pointer"><div class="flex items-center space-x-3 min-w-0"><div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i class="fa-solid ${d.type === 'audio' ? 'fa-music' : d.type === 'image' ? 'fa-image' : 'fa-film'} text-lg"></i></div><div class="min-w-0"><p class="text-xs sm:text-sm font-bold text-gray-900 truncate">${escapeHtml(d.title)}</p><p class="text-[11px] text-gray-500">${escapeHtml(d.type)} • ${escapeHtml(d.size || 'ডাউনলোড')} • মুছতে ধরে রাখুন</p></div></div><div class="flex items-center space-x-2 shrink-0"><button onclick="event.stopPropagation(); togglePrivateDownload(${d.id})" class="px-2.5 py-1.5 rounded-full bg-gray-100 text-gray-700 text-[11px] font-bold">${d.isPrivate ? '🔓 আনলক' : '🔒 Private'}</button>${d.type !== 'image' ? `<button onclick="event.stopPropagation(); openMediaPlayer(${d.id})" class="bg-emerald-600 text-white px-3.5 py-2 rounded-full text-xs font-bold"><i class="fa-solid fa-play mr-1"></i>চালান</button>` : `<a href="${d.url}" download="${escapeHtml(d.title)}" onclick="event.stopPropagation()" class="bg-blue-600 text-white px-3.5 py-2 rounded-full text-xs font-bold">দেখুন</a>`}</div></div>`).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 border">${downloadsMode === 'private' ? 'Private ফোল্ডারে কোনো ফাইল নেই।' : 'কোনো ডাউনলোড করা ফাইল নেই।'}</div>`;
+            if (document.getElementById('downloads-container')) document.getElementById('downloads-container').innerHTML = html;
+            if (document.getElementById('profile-downloads-list')) document.getElementById('profile-downloads-list').innerHTML = html;
+        }
         function startDownloadLongPress(id, e) { if (e.target.closest('button, a')) return; longPressTimer = setTimeout(() => { if (confirm('এই ডাউনলোড ফাইলটি কি মুছে ফেলতে চান?')) deleteDownload(id); }, 550); }
-        function addLocalMediaToDownloads(e) { const f = e.target.files[0]; if (!f) return; const mt = f.type.startsWith('image/') ? 'image' : f.type.startsWith('audio/') ? 'audio' : 'video', l = JSON.parse(localStorage.getItem('nasmulDownloads')) || []; l.unshift({ id: Date.now(), title: f.name, type: mt, url: URL.createObjectURL(f), size: `${(f.size / (1024 * 1024)).toFixed(1)} MB` }); localStorage.setItem('nasmulDownloads', JSON.stringify(l)); renderDownloads(); e.target.value = ''; }
+        function addLocalMediaToDownloads(e) { const f = e.target.files[0]; if (!f) return; const mt = f.type.startsWith('image/') ? 'image' : f.type.startsWith('audio/') ? 'audio' : 'video', l = JSON.parse(localStorage.getItem('nasmulDownloads')) || []; l.unshift({ id: Date.now(), title: f.name, type: mt, url: URL.createObjectURL(f), size: `${(f.size / (1024 * 1024)).toFixed(1)} MB`, isPrivate: downloadsMode === 'private' }); localStorage.setItem('nasmulDownloads', JSON.stringify(l)); renderDownloads(); e.target.value = ''; }
         function deleteDownload(id) { localStorage.setItem('nasmulDownloads', JSON.stringify((JSON.parse(localStorage.getItem('nasmulDownloads')) || []).filter(d => d.id !== id))); renderDownloads(); }
         function openMediaPlayer(id) { const item = (JSON.parse(localStorage.getItem('nasmulDownloads')) || []).find(d => d.id === id); if (!item) return; document.getElementById('player-title').innerText = item.title; const vid = document.getElementById('player-video'), ab = document.getElementById('player-audio-poster'), aud = document.getElementById('player-audio'); vid.pause(); aud.pause(); if (item.type === 'audio') { vid.classList.add('hidden'); ab.classList.remove('hidden'); aud.src = item.url; aud.play().catch(() => {}); } else { ab.classList.add('hidden'); vid.classList.remove('hidden'); vid.src = item.url; vid.play().catch(() => {}); } document.getElementById('media-player-modal').classList.remove('hidden'); }
         function closeMediaPlayer() { document.getElementById('player-video').pause(); document.getElementById('player-audio').pause(); document.getElementById('media-player-modal').classList.add('hidden'); }
@@ -1026,30 +1120,44 @@
 
         function openSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
         function changeAppLanguage(lang) { localStorage.setItem('nasmulLang', lang); applyLanguage(lang); }
-        function applyLanguage(lang) { const dict = i18nDict[lang] || i18nDict.bn; document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (dict[k]) el.textContent = dict[k]; }); }
+        const extraLangSpeech = { ur: 'ur-PK', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ru: 'ru-RU', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', tr: 'tr-TR', id: 'id-ID', ms: 'ms-MY', it: 'it-IT', th: 'th-TH', vi: 'vi-VN', fa: 'fa-IR' };
+        function applyLanguage(lang) {
+            if (!i18nDict[lang]) {
+                i18nDict[lang] = { ...i18nDict.en, speechLang: extraLangSpeech[lang] || 'en-US' };
+            }
+            document.documentElement.lang = lang;
+            const dict = i18nDict[lang] || i18nDict.bn; document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (dict[k]) el.textContent = dict[k]; }); }
         function toggleDarkMode() { document.body.classList.toggle('dark-mode'); localStorage.setItem('nasmulDark', document.body.classList.contains('dark-mode') ? '1' : '0'); }
 
         function renderNotifications() {
             const list = serverNotifs, unread = list.filter(n => n.unread).length, badge = document.getElementById('notif-badge'), dl = document.getElementById('notif-dropdown-list'), tc = document.getElementById('notifContainer');
             if (unread > 0) { badge.textContent = toBanglaDigits(unread); badge.classList.remove('hidden'); } else badge.classList.add('hidden');
             const empty = `<div class="p-6 text-center text-xs text-gray-400">কোনো নোটিফিকেশন নেই।</div>`;
-            dl.innerHTML = list.length ? list.map(n => `<div onclick="markAllNotificationsRead()" class="p-3.5 cursor-pointer hover:bg-gray-50 flex items-start space-x-3 ${n.unread ? 'bg-blue-50/70' : ''}"><i class="fa-solid ${n.icon || 'fa-bell text-blue-600'} mt-1"></i><div class="flex-1"><p class="text-xs ${n.unread ? 'font-bold' : ''}">${escapeHtml(n.title)}</p><span class="text-[10px] text-gray-400">${escapeHtml(n.time)}</span></div></div>`).join('') : empty;
-            tc.innerHTML = list.length ? list.map(n => `<div onclick="markAllNotificationsRead()" class="p-3.5 rounded-2xl border flex justify-between cursor-pointer ${n.unread ? 'bg-blue-50 border-blue-200' : 'bg-gray-50'}"><div><p class="${n.unread ? 'font-bold' : ''}">${escapeHtml(n.title)}</p><span class="text-[10px] text-gray-400">${escapeHtml(n.time)}</span></div></div>`).join('') : empty;
+            dl.innerHTML = list.length ? list.map(n => `<div onclick="handleNotifClick('${n.linkTab || 'home'}', '${n.linkTarget || ''}')" class="p-3.5 cursor-pointer hover:bg-gray-50 flex items-start space-x-3 ${n.unread ? 'bg-blue-50/70' : ''}"><i class="fa-solid ${n.icon || 'fa-bell text-blue-600'} mt-1"></i><div class="flex-1"><p class="text-xs ${n.unread ? 'font-bold' : ''}">${escapeHtml(n.title)}</p><span class="text-[10px] text-gray-400">${escapeHtml(n.time)}</span></div></div>`).join('') : empty;
+            tc.innerHTML = list.length ? list.map(n => `<div onclick="handleNotifClick('${n.linkTab || 'home'}', '${n.linkTarget || ''}')" class="p-3.5 rounded-2xl border flex justify-between cursor-pointer ${n.unread ? 'bg-blue-50 border-blue-200' : 'bg-gray-50'}"><div><p class="${n.unread ? 'font-bold' : ''}">${escapeHtml(n.title)}</p><span class="text-[10px] text-gray-400">${escapeHtml(n.time)}</span></div></div>`).join('') : empty;
         }
         function toggleNotifDropdown(e) { e.stopPropagation(); document.getElementById('notif-dropdown').classList.toggle('hidden'); }
         function closeNotifDropdown() { document.getElementById('notif-dropdown').classList.add('hidden'); }
+        async function handleNotifClick(tab, target) {
+            await markAllNotificationsRead();
+            closeNotifDropdown();
+            if (tab === 'chat' && target) openChatWith(target);
+            else if (tab === 'profile' && target === 'friends') { switchTab('profile'); setProfileSubTab('friends'); }
+            else switchTab(tab || 'home');
+        }
         async function markAllNotificationsRead() { const r = await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: getActiveUser().id, action: 'read_all' }) }); const d = await r.json(); serverNotifs = d.notifications || []; renderNotifications(); }
         async function clearAllNotifications() { const r = await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: getActiveUser().id, action: 'clear' }) }); const d = await r.json(); serverNotifs = d.notifications || []; renderNotifications(); }
 
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-        function openEditProfileModal() { const u = getActiveUser(); document.getElementById('editNameInput').value = u.name; document.getElementById('editBioInput').value = u.bio || ''; document.getElementById('edit-profile-modal').classList.remove('hidden'); }
-        async function saveProfileChanges() { const name = document.getElementById('editNameInput').value.trim(), bio = document.getElementById('editBioInput').value.trim(); await fetch('/api/users/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: getActiveUser().id, name, bio }) }); closeModal('edit-profile-modal'); await syncServerData(); }
+        function openEditProfileModal() { const u = getActiveUser(); document.getElementById('editNameInput').value = u.name; document.getElementById('editBioInput').value = u.bio || ''; document.getElementById('editEduInput').value = u.education || ''; document.getElementById('editWorkInput').value = u.work || ''; document.getElementById('edit-profile-modal').classList.remove('hidden'); }
+        function shareProfileLink() { const url = `${window.location.origin}/?profile=${encodeURIComponent(getActiveUser().id)}`; if (navigator.share) navigator.share({ title: getActiveUser().name, url }).catch(() => {}); else { navigator.clipboard?.writeText(url); alert('প্রোফাইল লিংক কপি হয়েছে:\n' + url); } }
+        async function saveProfileChanges() { const name = document.getElementById('editNameInput').value.trim(), bio = document.getElementById('editBioInput').value.trim(), education = document.getElementById('editEduInput').value.trim(), work = document.getElementById('editWorkInput').value.trim(); await fetch('/api/users/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: getActiveUser().id, name, bio, education, work }) }); closeModal('edit-profile-modal'); await syncServerData(); }
         function triggerCoverUpload() { document.getElementById('cover-file-input').click(); }
         function triggerAvatarUpload() { document.getElementById('avatar-file-input').click(); }
         function handleCoverUpload(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async (ev) => { await fetch('/api/users/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: getActiveUser().id, cover: ev.target.result }) }); await syncServerData(); }; r.readAsDataURL(f); }
         function handleAvatarUpload(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async (ev) => { await fetch('/api/users/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: getActiveUser().id, avatar: ev.target.result }) }); await syncServerData(); }; r.readAsDataURL(f); }
 
-        function switchTab(t) { ['home', 'profile', 'ai-creator', 'downloads', 'chat', 'notifications'].forEach(x => document.getElementById(`tab-${x}`)?.classList.add('hidden')); document.getElementById(`tab-${t}`).classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function switchTab(t) { ['home', 'profile', 'ai-creator', 'downloads', 'chat', 'notifications'].forEach(x => document.getElementById(`tab-${x}`)?.classList.add('hidden')); document.getElementById(`tab-${t}`).classList.remove('hidden'); try { history.pushState({ tab: t }, '', `#${t}`); } catch (e) {} window.scrollTo({ top: 0, behavior: 'smooth' }); }
         function toggleMenuDrawer() { const d = document.getElementById('menu-drawer'), c = document.getElementById('drawer-content'); if (d.classList.contains('hidden')) { d.classList.remove('hidden'); setTimeout(() => { d.classList.remove('opacity-0'); c.classList.remove('-translate-x-full'); }, 10); } else { d.classList.add('opacity-0'); c.classList.add('-translate-x-full'); setTimeout(() => d.classList.add('hidden'), 300); } }
 
         document.addEventListener('click', (e) => {
@@ -1078,7 +1186,20 @@
                 alert('আপনার ব্রাউজারের ওপরের ⋮ মেনু (অথবা iPhone-এ Share বাটন) থেকে "Add to Home Screen" বা "Install App" চাপলেই Nasmul অ্যাপ ইনস্টল হয়ে যাবে!');
             }
         }
-        window.onload = initApp;
+        window.addEventListener('popstate', (e) => {
+            if (e.state && e.state.tab) {
+                ['home', 'profile', 'ai-creator', 'downloads', 'chat', 'notifications'].forEach(x => document.getElementById(`tab-${x}`)?.classList.add('hidden'));
+                document.getElementById(`tab-${e.state.tab}`)?.classList.remove('hidden');
+            }
+        });
+        window.onload = async () => {
+            await initApp();
+            const params = new URLSearchParams(window.location.search);
+            const profId = params.get('profile');
+            if (profId) {
+                switchTab('profile');
+            }
+        };
     </script>
 </body>
 </html>
