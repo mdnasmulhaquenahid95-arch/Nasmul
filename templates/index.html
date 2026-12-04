@@ -135,6 +135,10 @@
                 </div>
                 <div id="camera-search-preview" class="hidden flex items-center space-x-3 bg-gray-50 p-3 rounded-2xl border"><img id="camera-search-thumb" class="w-16 h-16 rounded-xl object-cover border"><div class="text-xs"><p class="font-bold text-gray-900">ছবি দিয়ে সার্চ (Camera Search)</p><p class="text-gray-500">ছবির বিষয়বস্তু শনাক্ত করে নিচে ফলাফল দেখানো হয়েছে।</p></div></div>
                 <div id="ai-search-summary" class="hidden bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-100 rounded-2xl p-4 text-sm text-gray-800 space-y-1"><div class="flex items-center space-x-2 text-xs font-bold text-blue-700"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Nasmul AI সারাংশ</span></div><div id="ai-search-summary-text" class="leading-relaxed text-xs sm:text-sm"></div></div>
+                <div id="vidmate-video-results" class="hidden space-y-3 border-b border-gray-100 pb-4">
+                    <h4 class="text-xs font-bold text-purple-700 flex items-center space-x-1.5"><i class="fa-solid fa-film"></i><span>ভিডিও ও মিডিয়া ফলাফল (VidMate স্টাইল)</span></h4>
+                    <div id="vidmate-video-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
                 <div id="web-results-container" class="space-y-4"></div>
             </div>
 
@@ -789,19 +793,36 @@
         async function deletePostById(id) { const r = await fetch('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', id, user_id: getActiveUser().id }) }); const d = await r.json(); serverPosts = d.posts || serverPosts; renderPosts(serverPosts); }
         function openCreatePostModal(dt = 'সাধারণ') { editingPostId = null; document.getElementById('post-modal-heading').innerText = 'নতুন পোস্ট তৈরি করুন (Nasmul)'; document.getElementById('new-post-title').value = ''; document.getElementById('new-post-text').value = ''; document.getElementById('post-media-label').textContent = 'গ্যালারি/ফোন স্টোরেজ থেকে ছবি, ভিডিও বা গান বাছুন'; selectedPostMedia = null; setPostType(dt); document.getElementById('create-post-modal').classList.remove('hidden'); }
         function setPostType(t) { selectedPostType = t; document.querySelectorAll('.post-type-btn').forEach(b => { b.className = b.dataset.type === t ? 'post-type-btn px-3 py-1.5 rounded-full bg-blue-600 text-white font-semibold' : 'post-type-btn px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-medium'; }); }
-        function handlePostMediaSelect(e) { const f = e.target.files[0]; if (!f) return; document.getElementById('post-media-label').textContent = f.name; if (!document.getElementById('new-post-title').value.trim()) document.getElementById('new-post-title').value = f.name.replace(/\.[^/.]+$/, ''); const mt = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : 'audio'; if (f.size < 2 * 1024 * 1024) { const r = new FileReader(); r.onload = (ev) => { selectedPostMedia = { url: ev.target.result, type: mt, name: f.name }; }; r.readAsDataURL(f); } else selectedPostMedia = { url: URL.createObjectURL(f), type: mt, name: f.name }; }
+        function handlePostMediaSelect(e) {
+            const f = e.target.files[0]; if (!f) return;
+            document.getElementById('post-media-label').textContent = `${f.name} (${(f.size / (1024 * 1024)).toFixed(1)} MB)`;
+            if (!document.getElementById('new-post-title').value.trim()) document.getElementById('new-post-title').value = f.name.replace(/\.[^/.]+$/, '');
+            const mt = f.type.startsWith('image/') ? 'image' : f.type.startsWith('video/') ? 'video' : 'audio';
+            selectedPostMedia = { file: f, type: mt, name: f.name };
+        }
         async function submitNewPost() {
             const title = document.getElementById('new-post-title').value.trim(), txt = document.getElementById('new-post-text').value.trim();
             if (!txt && !selectedPostMedia && !title) return alert('কিছু লিখুন বা ফাইল দিন।');
             const u = getActiveUser();
+            let uploadedUrl = null;
+            if (selectedPostMedia && selectedPostMedia.file) {
+                document.getElementById('post-media-label').textContent = 'আপলোড হচ্ছে, একটু অপেক্ষা করুন...';
+                const fd = new FormData(); fd.append('file', selectedPostMedia.file);
+                try {
+                    const ur = await fetch('/api/upload', { method: 'POST', body: fd });
+                    const ud = await ur.json();
+                    if (ud.ok) uploadedUrl = ud.url;
+                } catch (err) {}
+            }
             if (editingPostId) {
                 const r = await fetch('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'edit', id: editingPostId, user_id: u.id, title, text: txt, category: selectedPostType }) });
                 const d = await r.json(); serverPosts = d.posts || serverPosts; editingPostId = null;
             } else {
-                const post = { id: Date.now(), authorId: u.id, name: u.name, time: 'এইমাত্র', category: selectedPostType, title, text: txt, mediaUrl: selectedPostMedia?.url || null, mediaType: selectedPostMedia?.type || null, mediaName: selectedPostMedia?.name || null, views: 1, tagged: [], reactions: { like: 0, love: 0, haha: 0, wow: 0, sad: 0 }, userReactions: {}, comments: [] };
+                const post = { id: Date.now(), authorId: u.id, name: u.name, time: 'এইমাত্র', category: selectedPostType, title, text: txt, mediaUrl: uploadedUrl, mediaType: selectedPostMedia?.type || null, mediaName: selectedPostMedia?.name || null, views: 1, tagged: [], reactions: { like: 0, love: 0, haha: 0, wow: 0, sad: 0 }, userReactions: {}, comments: [] };
                 const r = await fetch('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create', post }) });
                 const d = await r.json(); serverPosts = d.posts || serverPosts;
             }
+            selectedPostMedia = null;
             closeModal('create-post-modal'); renderPosts(serverPosts);
         }
         function sharePost(id) { const p = serverPosts.find(x => x.id === id); if (!p) return; if (navigator.share) navigator.share({ title: p.title || 'Nasmul', text: p.text, url: window.location.href }).catch(() => {}); else { navigator.clipboard?.writeText(`${p.name}: ${p.text}\n${window.location.href}`); alert('লিংক কপি হয়েছে!'); } }
@@ -919,7 +940,58 @@
         function handleSearchInput() { const q = document.getElementById('main-search-input').value.trim(); document.getElementById('clear-search-btn').classList.toggle('hidden', !q); if (!q) { document.getElementById('search-results-section').classList.add('hidden'); renderPosts(serverPosts); return; } renderPosts(serverPosts.filter(p => (p.title || '').toLowerCase().includes(q.toLowerCase()) || p.text.toLowerCase().includes(q.toLowerCase()) || p.name.toLowerCase().includes(q.toLowerCase())), q); }
         function clearSearch() { document.getElementById('main-search-input').value = ''; document.getElementById('camera-search-preview').classList.add('hidden'); handleSearchInput(); }
         function setSearchFilter(filter) { currentSearchFilter = filter; ['all', 'web', 'posts'].forEach(f => { const b = document.getElementById(`filter-btn-${f}`); if (b) b.className = f === filter ? 'px-3 py-1 rounded-full bg-blue-600 text-white font-semibold' : 'px-3 py-1 rounded-full bg-gray-100 text-gray-700 font-medium'; }); const q = document.getElementById('main-search-input').value.trim(); document.getElementById('web-results-container').classList.toggle('hidden', filter === 'posts'); renderPosts(q ? serverPosts.filter(p => (p.title || '').toLowerCase().includes(q.toLowerCase()) || p.text.toLowerCase().includes(q.toLowerCase()) || p.name.toLowerCase().includes(q.toLowerCase())) : serverPosts, q); }
-        async function runGoogleStyleSearch(scroll = false) { const q = document.getElementById('main-search-input').value.trim(); if (!q) { handleSearchInput(); return; } document.getElementById('camera-search-preview').classList.add('hidden'); const rs = document.getElementById('search-results-section'), wc = document.getElementById('web-results-container'), ab = document.getElementById('ai-search-summary'), at = document.getElementById('ai-search-summary-text'); document.getElementById('search-query-label').innerText = q; document.getElementById('open-in-google-link').href = `https://www.google.com/search?q=${encodeURIComponent(q)}`; rs.classList.remove('hidden'); wc.innerHTML = `<div class="py-6 text-center text-gray-500 text-sm"><i class="fa-solid fa-spinner fa-spin mr-2 text-blue-600"></i>"${escapeHtml(q)}" খোঁজা হচ্ছে...</div>`; ab.classList.add('hidden'); renderPosts(serverPosts.filter(p => (p.title || '').toLowerCase().includes(q.toLowerCase()) || p.text.toLowerCase().includes(q.toLowerCase()) || p.name.toLowerCase().includes(q.toLowerCase())), q); if (scroll) rs.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); const [bnRes, enRes, ddgRes, aiRes] = await Promise.allSettled([fetch(`https://bn.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=&format=json&origin=*`).then(r => r.json()), fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=&format=json&origin=*`).then(r => r.json()), fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`).then(r => r.json()), fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) }).then(r => r.json())]); if (aiRes.status === 'fulfilled' && aiRes.value?.result && !aiRes.value.result.includes('API Key')) { at.innerHTML = formatAIText(aiRes.value.result); ab.classList.remove('hidden'); } const webItems = []; if (ddgRes.status === 'fulfilled' && ddgRes.value?.AbstractText) webItems.push({ title: ddgRes.value.Heading || q, url: ddgRes.value.AbstractURL, displayUrl: ddgRes.value.AbstractSource || 'DuckDuckGo', snippet: ddgRes.value.AbstractText }); if (bnRes.status === 'fulfilled' && bnRes.value?.query?.search) bnRes.value.query.search.slice(0, 5).forEach(item => webItems.push({ title: item.title, url: `https://bn.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`, displayUrl: `bn.wikipedia.org › wiki › ${item.title}`, snippet: item.snippet.replace(/<\/?[^>]+(>|$)/g, '') + '...' })); if (enRes.status === 'fulfilled' && enRes.value?.query?.search && webItems.length < 5) enRes.value.query.search.slice(0, 4).forEach(item => webItems.push({ title: item.title, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`, displayUrl: `en.wikipedia.org › wiki › ${item.title}`, snippet: item.snippet.replace(/<\/?[^>]+(>|$)/g, '') + '...' })); wc.innerHTML = webItems.length ? webItems.map(item => `<div class="border-b border-gray-100 pb-3 last:border-b-0"><p class="text-[11px] text-green-700 truncate">${escapeHtml(item.displayUrl)}</p><a href="${item.url}" target="_blank" rel="noopener" class="text-base font-semibold text-blue-700 hover:underline block mt-0.5">${escapeHtml(item.title)}</a><p class="text-xs text-gray-600 mt-1">${escapeHtml(item.snippet)}</p></div>`).join('') : `<div class="p-4 bg-gray-50 rounded-2xl text-center text-xs"><a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" class="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold">Google-এ দেখুন</a></div>`; }
+        async function runGoogleStyleSearch(scroll = false) {
+            const q = document.getElementById('main-search-input').value.trim(); if (!q) { handleSearchInput(); return; }
+            document.getElementById('camera-search-preview').classList.add('hidden');
+            const rs = document.getElementById('search-results-section'), wc = document.getElementById('web-results-container'), ab = document.getElementById('ai-search-summary'), at = document.getElementById('ai-search-summary-text');
+            const vmBox = document.getElementById('vidmate-video-results'), vmGrid = document.getElementById('vidmate-video-grid');
+            document.getElementById('search-query-label').innerText = q;
+            document.getElementById('open-in-google-link').href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+            rs.classList.remove('hidden');
+            wc.innerHTML = `<div class="py-6 text-center text-gray-500 text-sm"><i class="fa-solid fa-spinner fa-spin mr-2 text-blue-600"></i>"${escapeHtml(q)}" খোঁজা হচ্ছে...</div>`;
+            ab.classList.add('hidden');
+            vmBox.classList.remove('hidden');
+
+            // VidMate-style multi-platform direct video portals + Internet Archive playable videos
+            const platformCards = `
+                <div class="col-span-full flex flex-wrap gap-2 text-[11px] font-bold">
+                    <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="bg-red-600 text-white px-3 py-1.5 rounded-full"><i class="fa-brands fa-youtube mr-1"></i>YouTube ভিডিও</a>
+                    <a href="https://www.dailymotion.com/search/${encodeURIComponent(q)}" target="_blank" rel="noopener" class="bg-blue-600 text-white px-3 py-1.5 rounded-full"><i class="fa-solid fa-play mr-1"></i>Dailymotion</a>
+                    <a href="https://www.tiktok.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="bg-gray-900 text-white px-3 py-1.5 rounded-full"><i class="fa-brands fa-tiktok mr-1"></i>TikTok</a>
+                    <a href="https://www.facebook.com/search/videos/?q=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="bg-blue-700 text-white px-3 py-1.5 rounded-full"><i class="fa-brands fa-facebook mr-1"></i>Facebook ভিডিও</a>
+                </div>`;
+            vmGrid.innerHTML = platformCards + `<div class="col-span-full text-xs text-gray-400">সরাসরি ভিডিও খোঁজা হচ্ছে...</div>`;
+
+            renderPosts(serverPosts.filter(p => (p.title || '').toLowerCase().includes(q.toLowerCase()) || p.text.toLowerCase().includes(q.toLowerCase()) || p.name.toLowerCase().includes(q.toLowerCase())), q);
+            if (scroll) rs.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            const [bnRes, enRes, ddgRes, aiRes, archRes] = await Promise.allSettled([
+                fetch(`https://bn.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=&format=json&origin=*`).then(r => r.json()),
+                fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=&format=json&origin=*`).then(r => r.json()),
+                fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`).then(r => r.json()),
+                fetch('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) }).then(r => r.json()),
+                fetch(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:movies&fl[]=identifier,title&rows=4&output=json`).then(r => r.json())
+            ]);
+
+            // Render Archive.org playable videos directly on page
+            let vidCards = '';
+            if (archRes.status === 'fulfilled' && archRes.value?.response?.docs?.length) {
+                vidCards = archRes.value.response.docs.map(doc => `
+                    <div class="bg-gray-50 rounded-2xl p-2.5 border space-y-1.5">
+                        <iframe src="https://archive.org/embed/${encodeURIComponent(doc.identifier)}" class="w-full h-36 rounded-xl bg-black" allowfullscreen></iframe>
+                        <p class="text-xs font-bold text-gray-900 truncate">${escapeHtml(doc.title || doc.identifier)}</p>
+                        <a href="https://archive.org/details/${encodeURIComponent(doc.identifier)}" target="_blank" rel="noopener" class="text-[11px] text-emerald-700 font-semibold hover:underline"><i class="fa-solid fa-download mr-1"></i>ডাউনলোড / দেখুন</a>
+                    </div>`).join('');
+            }
+            vmGrid.innerHTML = platformCards + vidCards;
+
+            if (aiRes.status === 'fulfilled' && aiRes.value?.result && !aiRes.value.result.includes('API Key')) { at.innerHTML = formatAIText(aiRes.value.result); ab.classList.remove('hidden'); }
+            const webItems = [];
+            if (ddgRes.status === 'fulfilled' && ddgRes.value?.AbstractText) webItems.push({ title: ddgRes.value.Heading || q, url: ddgRes.value.AbstractURL, displayUrl: ddgRes.value.AbstractSource || 'DuckDuckGo', snippet: ddgRes.value.AbstractText });
+            if (bnRes.status === 'fulfilled' && bnRes.value?.query?.search) bnRes.value.query.search.slice(0, 5).forEach(item => webItems.push({ title: item.title, url: `https://bn.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`, displayUrl: `bn.wikipedia.org › wiki › ${item.title}`, snippet: item.snippet.replace(/<\/?[^>]+(>|$)/g, '') + '...' }));
+            if (enRes.status === 'fulfilled' && enRes.value?.query?.search && webItems.length < 5) enRes.value.query.search.slice(0, 4).forEach(item => webItems.push({ title: item.title, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`, displayUrl: `en.wikipedia.org › wiki › ${item.title}`, snippet: item.snippet.replace(/<\/?[^>]+(>|$)/g, '') + '...' }));
+            wc.innerHTML = webItems.length ? webItems.map(item => `<div class="border-b border-gray-100 pb-3 last:border-b-0"><p class="text-[11px] text-green-700 truncate">${escapeHtml(item.displayUrl)}</p><a href="${item.url}" target="_blank" rel="noopener" class="text-base font-semibold text-blue-700 hover:underline block mt-0.5">${escapeHtml(item.title)}</a><p class="text-xs text-gray-600 mt-1">${escapeHtml(item.snippet)}</p></div>`).join('') : `<div class="p-4 bg-gray-50 rounded-2xl text-center text-xs"><a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" class="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold">Google-এ দেখুন</a></div>`;
+        }
         function quickSearch(k) { document.getElementById('main-search-input').value = k; document.getElementById('clear-search-btn').classList.remove('hidden'); runGoogleStyleSearch(true); }
         function focusSearchBar() { switchTab('home'); setTimeout(() => document.getElementById('main-search-input')?.focus(), 150); }
         function triggerMicSearch() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return alert('ভয়েস সার্চ সাপোর্ট করে না।'); const s = document.getElementById('search-mic-status'), rec = new SR(); rec.lang = (i18nDict[localStorage.getItem('nasmulLang') || 'bn'] || i18nDict.bn).speechLang; rec.onstart = () => s.classList.remove('hidden'); rec.onend = () => s.classList.add('hidden'); rec.onerror = () => s.classList.add('hidden'); rec.onresult = (e) => { document.getElementById('main-search-input').value = e.results[0][0].transcript; document.getElementById('clear-search-btn').classList.remove('hidden'); runGoogleStyleSearch(true); }; rec.start(); }
