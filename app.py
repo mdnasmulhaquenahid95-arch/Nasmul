@@ -1,5 +1,6 @@
 
 import os
+import json
 import time
 import secrets
 import hashlib
@@ -17,16 +18,19 @@ API_KEY = os.environ.get("GEMINI_API_KEY")
 client = genai.Client(api_key=API_KEY) if API_KEY else None
 
 SYSTEM_INSTRUCTION = (
-    "আপনি Nasmul AI, নাজমুল প্ল্যাটফর্মের একজন সহায়ক ও বুদ্ধিমান এআই সহকারী। "
-    "ব্যবহারকারীর প্রশ্নের উত্তর এবং আপলোড করা ছবি, ভিডিও, অডিও বা ডকুমেন্টের বিশ্লেষণ ও সংশোধন "
-    "সহজ, সুন্দর এবং নির্ভুল বাংলায় দিন। "
+    "আপনি Nasmul AI, Gemini-এর মতো একজন অত্যন্ত দক্ষ, বুদ্ধিমান ও বহুমুখী এআই সহকারী। "
+    "আপনি বাংলা ও ইংরেজিসহ পৃথিবীর সব ভাষায় উত্তর, কোডিং, রচনা, অনুবাদ, সারসংক্ষেপ, সাধারণ জ্ঞান, "
+    "এবং আপলোড করা ছবি, ভিডিও, অডিও ও ডকুমেন্ট বিশ্লেষণ করতে পারেন। "
     "বিশেষ নির্দেশনা (গণিত/অঙ্ক): কোনো অঙ্ক বা গণিতের প্রশ্ন দিলে সবসময় বাংলাদেশের পাঠ্যবই ও Gemini-এর মতো "
     "শুদ্ধ বাংলায় ধাপে ধাপে সমাধান করবেন—যেমন: 'দেওয়া আছে:', 'সূত্র:', 'সমাধান:' এবং শেষে 'উত্তর:'। "
-    "অঙ্কে $ বা LaTeX কোড (যেমন \\frac বা \\times) ব্যবহার করবেন না; সরাসরি পরিষ্কার চিহ্ন (+, -, ×, ÷, =, √) "
-    "এবং সহজ বাংলা ভাষা ব্যবহার করুন যাতে শিক্ষার্থীরা সহজে বুঝতে পারে।"
+    "অঙ্কে $ বা LaTeX কোড ব্যবহার করবেন না; সরাসরি পরিষ্কার চিহ্ন (+, -, ×, ÷, =, √) ব্যবহার করুন।"
 )
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+UPLOAD_DIR = "/tmp/nasmul_uploads"
+DB_FILE = "/tmp/nasmul_db.json"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
 DATA_LOCK = threading.Lock()
 CALL_SIGNALS = {}
 SHARED_CHATS = {}
@@ -38,11 +42,11 @@ def hash_pw(pw):
     return hashlib.sha256(str(pw).encode("utf-8")).hexdigest()
 
 
-# Server-side shared Users, Posts & Notifications
-USERS_DB = {
+DEFAULT_USERS = {
     "1": {
         "id": "1", "name": "মো:নাজমুল হক নাহিদ", "handle": "@nasmul_official", "contact": "@nasmul_official",
         "password_hash": hash_pw("12345678"), "bio": "ডিজিটাল ক্রিয়েটর ও ডেভেলপার 🚀",
+        "education": "বাংলাদেশ", "work": "সফটওয়্যার ডেভেলপার",
         "avatar": "https://placehold.co/150x150/3b82f6/ffffff?text=N",
         "cover": "https://placehold.co/1200x400/3b82f6/ffffff?text=Nasmul+Cover",
         "active": True, "friends": ["2"], "requests": ["3"],
@@ -50,6 +54,7 @@ USERS_DB = {
     "2": {
         "id": "2", "name": "রাফি আহমেদ", "handle": "@rafi_tech", "contact": "@rafi_tech",
         "password_hash": hash_pw("12345678"), "bio": "টেক ও এআই প্রেমী 💻",
+        "education": "ঢাকা বিশ্ববিদ্যালয়", "work": "টেক ব্লগার",
         "avatar": "https://placehold.co/150x150/10b981/ffffff?text=R",
         "cover": "https://placehold.co/1200x400/10b981/ffffff?text=Rafi",
         "active": True, "friends": ["1"], "requests": [],
@@ -57,13 +62,14 @@ USERS_DB = {
     "3": {
         "id": "3", "name": "তাসনিম জাহান", "handle": "@tasnim_art", "contact": "@tasnim_art",
         "password_hash": hash_pw("12345678"), "bio": "কবিতা ও সংগীত শিল্পী 🎵",
+        "education": "রাজশাহী কলেজ", "work": "সংগীত শিল্পী",
         "avatar": "https://placehold.co/150x150/ec4899/ffffff?text=T",
         "cover": "https://placehold.co/1200x400/ec4899/ffffff?text=Tasnim",
         "active": False, "friends": [], "requests": [],
     },
 }
 
-POSTS_DB = [
+DEFAULT_POSTS = [
     {
         "id": 1, "authorId": "1", "name": "মো:নাজমুল হক নাহিদ", "time": "এইমাত্র", "category": "সাধারণ",
         "title": "Nasmul প্ল্যাটফর্ম লঞ্চ", "text": "Allah is almighty. আমাদের নতুন Nasmul প্ল্যাটফর্ম এখন আরও শক্তিশালী! 🚀",
@@ -78,16 +84,39 @@ POSTS_DB = [
         "userReactions": {}, "comments": [],
     },
     {
-        "id": 3, "authorId": "3", "name": "তাসনিম জাহান", "time": "৩ ঘণ্টা আগে", "category": "কবিতা",
-        "title": "আকাশ ভরা সূর্য তারা", "text": "আকাশ ভরা সূর্য তারা, বিশ্ব ভরা প্রাণ,\nতাহারি মাঝখানে আমি পেয়েছি মোর স্থান। ✍️",
-        "views": 67, "tagged": [], "reactions": {"like": 22, "love": 12, "haha": 0, "wow": 4, "sad": 0},
+        "id": 3, "authorId": "3", "name": "তাসনিম জাহান", "time": "২ ঘণ্টা আগে", "category": "শর্ট",
+        "title": "প্রকৃতির শর্ট ভিডিও", "text": "সুন্দর প্রকৃতির শর্ট ক্লিপ 🌸",
+        "mediaUrl": "https://www.w3schools.com/html/mov_bbb.mp4", "mediaType": "video", "mediaName": "short_nature.mp4",
+        "views": 210, "tagged": [], "reactions": {"like": 32, "love": 14, "haha": 0, "wow": 5, "sad": 0},
         "userReactions": {}, "comments": [],
     },
 ]
 
-NOTIFS_DB = {
-    "1": [{"id": 1, "title": "তাসনিম জাহান আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন", "desc": "প্রোফাইল বা হোম পেজ থেকে Accept করুন।", "time": "এইমাত্র", "unread": True, "icon": "fa-user-plus text-blue-600"}]
+DEFAULT_NOTIFS = {
+    "1": [{"id": 1, "title": "তাসনিম জাহান আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন", "desc": "প্রোফাইলে গিয়ে Accept করুন।", "time": "এইমাত্র", "unread": True, "icon": "fa-user-plus text-blue-600", "linkTab": "profile", "linkTarget": "friends"}]
 }
+
+
+def load_db():
+    if os.path.exists(DB_FILE):
+        try:
+            with open(DB_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data.get("users", DEFAULT_USERS), data.get("posts", DEFAULT_POSTS), data.get("notifs", DEFAULT_NOTIFS)
+        except Exception:
+            pass
+    return dict(DEFAULT_USERS), list(DEFAULT_POSTS), dict(DEFAULT_NOTIFS)
+
+
+def save_db():
+    try:
+        with open(DB_FILE, "w", encoding="utf-8") as f:
+            json.dump({"users": USERS_DB, "posts": POSTS_DB, "notifs": NOTIFS_DB}, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+USERS_DB, POSTS_DB, NOTIFS_DB = load_db()
 
 
 def public_user(u):
@@ -153,6 +182,22 @@ def api_search():
     q = (d.get("query") or d.get("message") or "").strip()
     txt, st = generate_gemini_reply(q)
     return jsonify({"reply": txt, "result": txt}), st
+
+
+@app.route("/api/upload", methods=["POST"])
+def upload_media_file():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"ok": False, "error": "কোনো ফাইল পাওয়া যায়নি।"}), 400
+    ext = os.path.splitext(f.filename)[1].lower()
+    safe_name = f"{int(time.time() * 1000)}_{secrets.token_hex(4)}{ext}"
+    f.save(os.path.join(UPLOAD_DIR, safe_name))
+    return jsonify({"ok": True, "url": f"/uploads/{safe_name}", "name": f.filename})
+
+
+@app.route("/uploads/<path:filename>")
+def serve_uploaded_file(filename):
+    return send_from_directory(UPLOAD_DIR, filename)
 
 
 # ==========================================
@@ -223,11 +268,13 @@ def auth_signup():
             "id": uid, "name": name, "handle": contact, "contact": contact,
             "password_hash": hash_pw(password), "dob": d.get("dob", ""), "gender": d.get("gender", ""),
             "bio": d.get("bio") or f"{d.get('gender', '')} • Nasmul ব্যবহারকারী",
+            "education": d.get("education", ""), "work": d.get("work", ""),
             "avatar": f"https://placehold.co/150x150/6366f1/ffffff?text={name[0].upper()}",
             "cover": "https://placehold.co/1200x400/6366f1/ffffff?text=Nasmul+Profile",
             "active": True, "friends": [], "requests": [],
         }
         USERS_DB[uid] = user
+        save_db()
         return jsonify({"ok": True, "user": public_user(user)})
 
 
@@ -260,9 +307,10 @@ def users_update():
         u = USERS_DB.get(uid)
         if not u:
             return jsonify({"ok": False}), 404
-        for field in ("name", "bio", "avatar", "cover", "active"):
+        for field in ("name", "bio", "education", "work", "avatar", "cover", "active"):
             if field in d and d[field] is not None:
                 u[field] = d[field]
+        save_db()
         return jsonify({"ok": True, "user": public_user(u)})
 
 
@@ -279,7 +327,8 @@ def friends_action():
                 target["requests"].append(me_id)
                 NOTIFS_DB.setdefault(target_id, []).insert(0, {
                     "id": int(time.time() * 1000), "title": f"{me['name']} আপনাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছেন",
-                    "desc": "Accept বা মুছুন।", "time": "এইমাত্র", "unread": True, "icon": "fa-user-plus text-blue-600"
+                    "desc": "Accept বা মুছুন।", "time": "এইমাত্র", "unread": True, "icon": "fa-user-plus text-blue-600",
+                    "linkTab": "profile", "linkTarget": "friends"
                 })
         elif action == "accept":
             me["requests"] = [i for i in me["requests"] if i != target_id]
@@ -289,34 +338,13 @@ def friends_action():
                 target["friends"].append(me_id)
         elif action == "reject":
             me["requests"] = [i for i in me["requests"] if i != target_id]
+        save_db()
         return jsonify({"ok": True, "users": [public_user(u) for u in USERS_DB.values()]})
 
 
 # ==========================================
 # SHARED POSTS & NOTIFICATIONS
 # ==========================================
-
-UPLOAD_DIR = "/tmp/nasmul_uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-
-
-@app.route("/api/upload", methods=["POST"])
-def upload_media_file():
-    f = request.files.get("file")
-    if not f or not f.filename:
-        return jsonify({"ok": False, "error": "কোনো ফাইল পাওয়া যায়নি।"}), 400
-    ext = os.path.splitext(f.filename)[1].lower()
-    safe_name = f"{int(time.time() * 1000)}_{secrets.token_hex(4)}{ext}"
-    save_path = os.path.join(UPLOAD_DIR, safe_name)
-    f.save(save_path)
-    return jsonify({"ok": True, "url": f"/uploads/{safe_name}", "name": f.filename})
-
-
-@app.route("/uploads/<path:filename>")
-def serve_uploaded_file(filename):
-    return send_from_directory(UPLOAD_DIR, filename)
-
-
 @app.route("/api/posts", methods=["GET", "POST"])
 def handle_posts():
     if request.method == "GET":
@@ -360,6 +388,7 @@ def handle_posts():
             for p in POSTS_DB:
                 if p["id"] == pid and str(p.get("authorId")) == uid:
                     p.setdefault("tagged", []).append(d.get("tag_name"))
+        save_db()
         return jsonify({"ok": True, "posts": list(POSTS_DB)})
 
 
@@ -375,17 +404,22 @@ def handle_notifications():
     with DATA_LOCK:
         lst = NOTIFS_DB.setdefault(uid, [])
         if action == "add":
-            lst.insert(0, {"id": int(time.time() * 1000), "title": d.get("title"), "desc": d.get("desc", ""), "time": "এইমাত্র", "unread": True, "icon": d.get("icon", "fa-bell text-blue-600")})
+            lst.insert(0, {
+                "id": int(time.time() * 1000), "title": d.get("title"), "desc": d.get("desc", ""),
+                "time": "এইমাত্র", "unread": True, "icon": d.get("icon", "fa-bell text-blue-600"),
+                "linkTab": d.get("linkTab", "home"), "linkTarget": d.get("linkTarget", "")
+            })
         elif action == "read_all":
             for n in lst:
                 n["unread"] = False
         elif action == "clear":
             NOTIFS_DB[uid] = []
+        save_db()
         return jsonify({"ok": True, "notifications": list(NOTIFS_DB.get(uid, []))})
 
 
 # ==========================================
-# WebRTC CALL SIGNALING & CHAT (With Seen Double-Tick)
+# WebRTC CALL SIGNALING & CHAT (With Notifs + Long-Press Delete)
 # ==========================================
 @app.route("/api/call/signal", methods=["POST"])
 def send_call_signal():
@@ -414,6 +448,7 @@ def poll_call_signals():
 def relay_chat_send():
     data = request.get_json(silent=True) or {}
     room = str(data.get("room") or "").strip()
+    to_user = str(data.get("to_user") or "").strip()
     if not room:
         return jsonify({"ok": False}), 400
     msg = data.get("msg") or {}
@@ -421,6 +456,15 @@ def relay_chat_send():
     with DATA_LOCK:
         SHARED_CHATS.setdefault(room, []).append(msg)
         SHARED_CHATS[room] = SHARED_CHATS[room][-100:]
+        if to_user:
+            NOTIFS_DB.setdefault(to_user, []).insert(0, {
+                "id": int(time.time() * 1000),
+                "title": f"{msg.get('senderName', 'বন্ধু')} নতুন মেসেজ পাঠিয়েছেন",
+                "desc": (msg.get("text") or "মিডিয়া")[:50],
+                "time": "এইমাত্র", "unread": True, "icon": "fa-comment text-blue-600",
+                "linkTab": "chat", "linkTarget": str(msg.get("senderId") or "")
+            })
+            save_db()
     return jsonify({"ok": True})
 
 
@@ -439,9 +483,17 @@ def relay_chat_poll():
         return jsonify({"messages": list(msgs)})
 
 
+@app.route("/api/chat/delete", methods=["POST"])
+def relay_chat_delete():
+    data = request.get_json(silent=True) or {}
+    room = str(data.get("room") or "").strip()
+    with DATA_LOCK:
+        SHARED_CHATS[room] = []
+    return jsonify({"ok": True})
+
 
 # ==========================================
-# FREE PWA APP ROUTES (/manifest.json, /sw.js, /icon.svg)
+# FREE PWA ROUTES (Offline Cache Enabled)
 # ==========================================
 @app.route("/manifest.json")
 def pwa_manifest():
@@ -472,9 +524,22 @@ def pwa_icon():
 
 @app.route("/sw.js")
 def pwa_sw():
-    sw_code = """self.addEventListener('install', (e) => { self.skipWaiting(); });
+    sw_code = """const CACHE_NAME = 'nasmul-offline-v2';
+const ASSETS = ['/', '/manifest.json', '/icon.svg'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
-self.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });"""
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    fetch(e.request).then((res) => {
+      const clone = res.clone();
+      caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+      return res;
+    }).catch(() => caches.match(e.request).then((r) => r || caches.match('/')))
+  );
+});"""
     return Response(sw_code, mimetype="application/javascript")
 
 
