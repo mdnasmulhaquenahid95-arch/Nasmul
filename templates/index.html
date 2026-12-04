@@ -5,6 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>নাজমুল - Nasmul Social, Search &amp; AI</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Nasmul">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -69,6 +74,7 @@
                 <a href="#" onclick="switchTab('chat'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium"><span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">N</span><span data-i18n="menuChat">মেসেজ, গ্রুপ ও কল</span></a>
                 <a href="#" onclick="switchTab('notifications'); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-700 font-medium"><i class="fa-solid fa-bell text-red-500 w-6"></i><span data-i18n="menuNotif">নোটিফিকেশন</span></a>
                 <hr class="border-gray-200 my-2">
+                <a href="#" id="drawer-install-app-btn" onclick="installNasmulApp(); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 bg-blue-50 hover:bg-blue-100 rounded-xl text-blue-700 font-bold"><i class="fa-solid fa-mobile-screen-button w-6"></i><span>অ্যাপ ইনস্টল করুন (Install App)</span></a>
                 <a href="#" onclick="openSettingsModal(); toggleMenuDrawer();" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-xl text-gray-800 font-semibold"><i class="fa-solid fa-gear text-gray-600 w-6"></i><span data-i18n="menuSettings">সেটিংস ও ভাষা (Settings)</span></a>
             </div>
         </div>
@@ -1055,6 +1061,23 @@
             if (!e.target.closest('[id^="rx-picker-"]') && !e.target.closest('[onclick*="toggleReactionPicker"]')) document.querySelectorAll('[id^="rx-picker-"]').forEach(el => el.classList.add('hidden'));
         });
 
+        let deferredInstallPrompt = null;
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+        async function installNasmulApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+            } else {
+                alert('আপনার ব্রাউজারের ওপরের ⋮ মেনু (অথবা iPhone-এ Share বাটন) থেকে "Add to Home Screen" বা "Install App" চাপলেই Nasmul অ্যাপ ইনস্টল হয়ে যাবে!');
+            }
+        }
         window.onload = initApp;
     </script>
 </body>
