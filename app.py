@@ -12,6 +12,7 @@ from google import genai
 from google.genai import types
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 CORS(app)
 
 API_KEY = os.environ.get("GEMINI_API_KEY")
@@ -422,6 +423,42 @@ def handle_notifications():
 # ==========================================
 # WebRTC CALL SIGNALING & CHAT (With Notifs + Long-Press Delete)
 # ==========================================
+SIGNAL_FILE = "/tmp/nasmul_signals.json"
+
+
+def _read_signals():
+    if os.path.exists(SIGNAL_FILE):
+        try:
+            with open(SIGNAL_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+
+def _write_signals(data):
+    try:
+        with open(SIGNAL_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except Exception:
+        pass
+
+
+@app.route("/api/auth/restore", methods=["POST"])
+def auth_restore():
+    d = request.get_json(silent=True) or {}
+    u = d.get("user")
+    if not u or not u.get("id"):
+        return jsonify({"ok": False}), 400
+    with DATA_LOCK:
+        uid = str(u["id"])
+        if uid not in USERS_DB:
+            u.setdefault("password_hash", hash_pw("12345678"))
+            USERS_DB[uid] = u
+            save_db()
+    return jsonify({"ok": True})
+
+
 @app.route("/api/call/signal", methods=["POST"])
 def send_call_signal():
     data = request.get_json(silent=True) or {}
@@ -430,8 +467,10 @@ def send_call_signal():
         return jsonify({"ok": False}), 400
     data["ts"] = time.time()
     with DATA_LOCK:
-        CALL_SIGNALS.setdefault(target_id, []).append(data)
-        CALL_SIGNALS[target_id] = CALL_SIGNALS[target_id][-25:]
+        sigs = _read_signals()
+        sigs.setdefault(target_id, []).append(data)
+        sigs[target_id] = sigs[target_id][-30:]
+        _write_signals(sigs)
     return jsonify({"ok": True})
 
 
@@ -441,8 +480,10 @@ def poll_call_signals():
     if not user_id:
         return jsonify({"signals": []})
     with DATA_LOCK:
-        sigs = CALL_SIGNALS.pop(user_id, [])
-    return jsonify({"signals": sigs})
+        sigs = _read_signals()
+        user_sigs = sigs.pop(user_id, [])
+        _write_signals(sigs)
+    return jsonify({"signals": user_sigs})
 
 
 @app.route("/api/chat/send", methods=["POST"])
