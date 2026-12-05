@@ -180,7 +180,8 @@ def ask_ai():
 def api_search():
     d = request.get_json(silent=True) or {}
     q = (d.get("query") or d.get("message") or "").strip()
-    txt, st = generate_gemini_reply(q)
+    detailed_q = f"'{q}' সম্পর্কে সহজ ও শুদ্ধ বাংলায় বিস্তারিত তথ্য, মূল পয়েন্ট ও গুরুত্বপূর্ণ উদাহরণসহ গুছিয়ে লিখুন।" if q else ""
+    txt, st = generate_gemini_reply(detailed_q)
     return jsonify({"reply": txt, "result": txt}), st
 
 
@@ -481,6 +482,44 @@ def relay_chat_poll():
                 if str(m.get("senderId")) != viewer_id:
                     m["seen"] = True
         return jsonify({"messages": list(msgs)})
+
+
+
+TYPING_STATE = {}  # room -> {user_id: ts}
+
+
+@app.route("/api/chat/typing", methods=["POST", "GET"])
+def chat_typing():
+    if request.method == "POST":
+        d = request.get_json(silent=True) or {}
+        room, uid = str(d.get("room") or ""), str(d.get("user_id") or "")
+        if room and uid:
+            with DATA_LOCK:
+                TYPING_STATE.setdefault(room, {})[uid] = time.time()
+        return jsonify({"ok": True})
+    room = str(request.args.get("room") or "")
+    viewer = str(request.args.get("viewer_id") or "")
+    now = time.time()
+    active_typers = []
+    with DATA_LOCK:
+        for uid, ts in list(TYPING_STATE.get(room, {}).items()):
+            if uid != viewer and (now - ts) < 4.0:
+                u = USERS_DB.get(uid)
+                if u:
+                    active_typers.append(u["name"])
+    return jsonify({"typers": active_typers})
+
+
+@app.route("/api/chat/react", methods=["POST"])
+def chat_react():
+    d = request.get_json(silent=True) or {}
+    room, msg_id, emoji = str(d.get("room") or ""), d.get("msg_id"), d.get("emoji")
+    with DATA_LOCK:
+        for m in SHARED_CHATS.get(room, []):
+            if m.get("id") == msg_id:
+                m["reaction"] = "" if m.get("reaction") == emoji else emoji
+                break
+        return jsonify({"ok": True, "messages": list(SHARED_CHATS.get(room, []))})
 
 
 @app.route("/api/chat/delete", methods=["POST"])
