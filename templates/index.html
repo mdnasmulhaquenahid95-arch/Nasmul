@@ -233,6 +233,7 @@
             <div class="flex flex-wrap gap-2 text-xs">
                 <button onclick="generateRealSongWithAudio()" class="bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 font-bold px-3.5 py-2 rounded-full"><i class="fa-solid fa-music mr-1"></i>সুর ও অডিওসহ গান বানান</button>
                 <button onclick="generateCartoonVideo()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold px-3.5 py-2 rounded-full"><i class="fa-solid fa-film mr-1"></i>কার্টুন ভিডিও বানান</button>
+                <button onclick="openImageEditorModal()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold px-3.5 py-2 rounded-full"><i class="fa-solid fa-wand-magic mr-1"></i>ছবি এডিট ও ডাউনলোড</button>
                 <button onclick="prefillAIPrompt('একটি সুন্দর বাংলা কবিতা লিখে দাও')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold px-3.5 py-2 rounded-full"><i class="fa-solid fa-feather-pointed mr-1"></i>কবিতা লিখুন</button>
             </div>
 
@@ -526,6 +527,26 @@
         </div>
     </div>
 
+        <!-- IMAGE EDITOR MODAL (Edit & Download Photo) -->
+    <div id="image-editor-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="closeModal('image-editor-modal')">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl space-y-3" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="font-bold text-sm text-gray-900">ছবি এডিট ও ডাউনলোড স্টুডিও</h3>
+                <button onclick="closeModal('image-editor-modal')" class="text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="file" id="img-editor-input" accept="image/*" onchange="loadImageToEditor(event)" class="text-xs w-full">
+            <div class="bg-gray-100 rounded-2xl p-2 flex items-center justify-center max-h-60 overflow-hidden">
+                <canvas id="imgEditorCanvas" class="max-h-56 rounded-xl"></canvas>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <label>উজ্জ্বলতা <input type="range" id="ed-bright" min="50" max="150" value="100" oninput="renderEditorCanvas()" class="w-full"></label>
+                <label>কনট্রাস্ট <input type="range" id="ed-contrast" min="50" max="150" value="100" oninput="renderEditorCanvas()" class="w-full"></label>
+            </div>
+            <input type="text" id="ed-text" oninput="renderEditorCanvas()" placeholder="ছবির ওপর লেখা যোগ করুন..." class="w-full p-2 bg-gray-50 border rounded-xl text-xs">
+            <button onclick="downloadEditedImage()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs"><i class="fa-solid fa-download mr-1"></i>এডিট করা ছবি ডাউনলোড করুন</button>
+        </div>
+    </div>
+
     <!-- SETTINGS MODAL -->
     <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="closeModal('settings-modal')">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
@@ -584,7 +605,7 @@
         let serverUsers = [];
         let serverPosts = [];
         let serverNotifs = [];
-        let downloadsMode = 'public', replyingToMsg = null, touchStartX = 0, privateUnlocked = false, callFacingMode = 'user', currentSearchFilter = 'all', activeCameraStream = null, activeScreenStream = null, cameraFacingMode = 'environment', cameraTarget = 'search';
+        let downloadsMode = 'public', replyingToMsg = null, touchStartX = 0, pendingIceCandidates = [], editorImg = null, privateUnlocked = false, callFacingMode = 'user', currentSearchFilter = 'all', activeCameraStream = null, activeScreenStream = null, cameraFacingMode = 'environment', cameraTarget = 'search';
         let selectedAIFile = null, autoVoiceReply = false, selectedPostType = 'সাধারণ', selectedPostMedia = null, editingPostId = null, playerLocked = false;
         let currentChatTarget = null, callStream = null, peerConn = null, incomingOfferData = null, callTimerInterval = null, ringInterval = null, callTimeoutTimer = null, callMuted = false, longPressTimer = null, currentAISessionId = null;
         let otpTimerInterval = null, pendingSignupData = null;
@@ -598,8 +619,8 @@
             if (!localStorage.getItem('nasmulChats')) localStorage.setItem('nasmulChats', JSON.stringify({}));
             if (!localStorage.getItem('nasmulGroups')) localStorage.setItem('nasmulGroups', JSON.stringify([]));
             if (!localStorage.getItem('nasmulAISessions')) localStorage.setItem('nasmulAISessions', JSON.stringify({}));
-            if (!localStorage.getItem('nasmulSavedIds')) localStorage.setItem('nasmulSavedIds', JSON.stringify(['1']));
-            if (!localStorage.getItem('activeProfileId')) localStorage.setItem('activeProfileId', '1');
+            const hasLoggedBefore = !!localStorage.getItem('activeProfileId');
+            if (!localStorage.getItem('nasmulSavedIds')) localStorage.setItem('nasmulSavedIds', JSON.stringify([]));
 
             const lang = localStorage.getItem('nasmulLang') || 'bn';
             document.getElementById('app-lang-select').value = lang;
@@ -607,10 +628,11 @@
             if (localStorage.getItem('nasmulDark') === '1') document.body.classList.add('dark-mode');
 
             await syncServerData();
+            if (!hasLoggedBefore) { openAuthModal(); }
             renderDownloads();
             initAISession();
 
-            setInterval(pollWebRTCSignals, 2000);
+            setInterval(pollWebRTCSignals, 1000);
             setInterval(syncNotificationsFromServer, 5000);
             setInterval(() => {
                 if (currentChatTarget && !document.getElementById('chat-room-view').classList.contains('hidden')) syncChatRoom();
@@ -621,6 +643,12 @@
             try {
                 const [uRes, pRes] = await Promise.all([fetch('/api/users/list'), fetch('/api/posts')]);
                 const uData = await uRes.json();
+                const ownBk = JSON.parse(localStorage.getItem('nasmulOwnBackup') || 'null');
+                if (ownBk && !(uData.users || []).some(x => x.id === ownBk.id)) {
+                    await fetch('/api/auth/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: ownBk }) });
+                    const r2 = await fetch('/api/users/list'); const d2 = await r2.json();
+                    uData.users = d2.users || uData.users;
+                }
                 const pData = await pRes.json();
                 serverUsers = uData.users || [];
                 serverPosts = pData.posts || [];
@@ -681,6 +709,7 @@
             });
             if (tab === 'signup') { document.getElementById('signup-form-step').classList.remove('hidden'); document.getElementById('signup-otp-step').classList.add('hidden'); }
         }
+        function backupOwnProfile(userObj) { try { localStorage.setItem('nasmulOwnBackup', JSON.stringify(userObj)); } catch (e) {} }
         function addSavedOwnId(id) {
             const saved = JSON.parse(localStorage.getItem('nasmulSavedIds') || '[]');
             if (!saved.includes(id)) saved.push(id);
@@ -721,7 +750,7 @@
                 const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contact, password: pass }) });
                 const d = await res.json();
                 if (!d.ok) { err.textContent = d.error || 'লগইন ব্যর্থ হয়েছে।'; err.classList.remove('hidden'); return; }
-                addSavedOwnId(d.user.id);
+                addSavedOwnId(d.user.id); backupOwnProfile(d.user);
                 document.getElementById('login-contact').value = ''; document.getElementById('login-password').value = '';
                 switchAccount(d.user.id);
             } catch (e) { err.textContent = 'সার্ভারের সাথে সংযোগ হয়নি।'; err.classList.remove('hidden'); }
@@ -762,7 +791,7 @@
                 const sRes = await fetch('/api/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: fullName, contact: pendingSignupData.contact, password: pendingSignupData.pass, dob: pendingSignupData.dob, gender: pendingSignupData.gender }) });
                 const sd = await sRes.json();
                 if (!sd.ok) { err.textContent = sd.error || 'অ্যাকাউন্ট তৈরি হয়নি।'; err.classList.remove('hidden'); return; }
-                addSavedOwnId(sd.user.id);
+                addSavedOwnId(sd.user.id); backupOwnProfile(sd.user);
                 pendingSignupData = null;
                 await syncServerData();
                 switchAccount(sd.user.id);
@@ -1000,7 +1029,7 @@
         }
         function playRingBeep() { try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'sine'; osc.frequency.value = 440; g.gain.setValueAtTime(0.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.55); } catch (e) {} }
         async function sendSignal(toId, payload) { await fetch('/api/call/signal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: toId, from: getActiveUser().id, fromName: getActiveUser().name, fromAvatar: getActiveUser().avatar, ...payload }) }).catch(() => {}); }
-        function createPeerConnection(targetId, isVideo) { const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); pc.onicecandidate = (e) => { if (e.candidate) sendSignal(targetId, { type: 'ice', candidate: e.candidate }); }; pc.ontrack = (e) => { const rs = e.streams[0]; document.getElementById('call-remote-audio').srcObject = rs; if (isVideo) { const rv = document.getElementById('call-remote-video'); rv.srcObject = rs; rv.classList.remove('hidden'); } }; return pc; }
+        function createPeerConnection(targetId, isVideo) { const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }); pendingIceCandidates = []; pc.onicecandidate = (e) => { if (e.candidate) sendSignal(targetId, { type: 'ice', candidate: e.candidate }); }; pc.ontrack = (e) => { const rs = e.streams[0]; document.getElementById('call-remote-audio').srcObject = rs; if (isVideo) { const rv = document.getElementById('call-remote-video'); rv.srcObject = rs; rv.classList.remove('hidden'); } }; return pc; }
         async function startWebRTCCall(type) {
             if (!currentChatTarget) return; const isV = type === 'video'; let tids = [];
             if (currentChatTarget.kind === 'group') { const g = (JSON.parse(localStorage.getItem('nasmulGroups')) || []).find(x => x.id === currentChatTarget.id); if (!g) return; tids = g.members.filter(id => id !== getActiveUser().id); document.getElementById('call-peer-name').innerText = `${g.name} (গ্রুপ কল)`; document.getElementById('call-peer-avatar').src = g.avatar; }
@@ -1020,13 +1049,13 @@
                 const res = await fetch(`/api/call/poll?user_id=${encodeURIComponent(me.id)}`); const d = await res.json();
                 for (const sig of (d.signals || [])) {
                     if (sig.type === 'offer') { showSystemNotification('ইনকামিং কল — Nasmul', `${sig.fromName || 'বন্ধু'} আপনাকে কল দিচ্ছেন...`); incomingOfferData = sig; document.getElementById('call-peer-name').innerText = sig.fromName || 'বন্ধু'; document.getElementById('call-peer-avatar').src = sig.fromAvatar || 'https://placehold.co/100x100/3b82f6/ffffff?text=N'; document.getElementById('call-status-text').innerText = sig.isVideo ? 'ইনকামিং ভিডিও কল...' : 'ইনকামিং অডিও কল...'; document.getElementById('call-answer-btn').classList.remove('hidden'); document.getElementById('call-timer').classList.add('hidden'); document.getElementById('call-modal').classList.remove('hidden'); playRingBeep(); clearInterval(ringInterval); ringInterval = setInterval(playRingBeep, 1400); }
-                    else if (sig.type === 'answer' && peerConn) { clearInterval(ringInterval); clearTimeout(callTimeoutTimer); await peerConn.setRemoteDescription(new RTCSessionDescription(sig.sdp)); startCallConnectedTimer(); }
-                    else if (sig.type === 'ice' && peerConn) { await peerConn.addIceCandidate(new RTCIceCandidate(sig.candidate)); }
+                    else if (sig.type === 'answer' && peerConn) { clearInterval(ringInterval); clearTimeout(callTimeoutTimer); await peerConn.setRemoteDescription(new RTCSessionDescription(sig.sdp)); for (const c of pendingIceCandidates) { await peerConn.addIceCandidate(new RTCIceCandidate(c)).catch(()=>{}); } pendingIceCandidates = []; startCallConnectedTimer(); }
+                    else if (sig.type === 'ice' && peerConn) { if (peerConn.remoteDescription) { await peerConn.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(()=>{}); } else { pendingIceCandidates.push(sig.candidate); } }
                     else if (sig.type === 'end') { endWebRTCCall(false); }
                 }
             } catch (e) {}
         }
-        async function acceptIncomingWebRTCCall() { if (!incomingOfferData) return; clearInterval(ringInterval); document.getElementById('call-answer-btn').classList.add('hidden'); const isV = !!incomingOfferData.isVideo; try { callStream = await navigator.mediaDevices.getUserMedia({ video: isV, audio: true }); if (isV) { const lv = document.getElementById('call-local-video'); lv.srcObject = callStream; lv.classList.remove('hidden'); } peerConn = createPeerConnection(incomingOfferData.from, isV); callStream.getTracks().forEach(t => peerConn.addTrack(t, callStream)); await peerConn.setRemoteDescription(new RTCSessionDescription(incomingOfferData.sdp)); const answer = await peerConn.createAnswer(); await peerConn.setLocalDescription(answer); await sendSignal(incomingOfferData.from, { type: 'answer', sdp: answer }); startCallConnectedTimer(); } catch (e) { document.getElementById('call-status-text').innerText = 'মাইক/ক্যামেরা চালু করা যায়নি।'; } }
+        async function acceptIncomingWebRTCCall() { if (!incomingOfferData) return; clearInterval(ringInterval); document.getElementById('call-answer-btn').classList.add('hidden'); const isV = !!incomingOfferData.isVideo; try { callStream = await navigator.mediaDevices.getUserMedia({ video: isV, audio: true }); if (isV) { const lv = document.getElementById('call-local-video'); lv.srcObject = callStream; lv.classList.remove('hidden'); } peerConn = createPeerConnection(incomingOfferData.from, isV); callStream.getTracks().forEach(t => peerConn.addTrack(t, callStream)); await peerConn.setRemoteDescription(new RTCSessionDescription(incomingOfferData.sdp)); for (const c of pendingIceCandidates) { await peerConn.addIceCandidate(new RTCIceCandidate(c)).catch(()=>{}); } pendingIceCandidates = []; const answer = await peerConn.createAnswer(); await peerConn.setLocalDescription(answer); await sendSignal(incomingOfferData.from, { type: 'answer', sdp: answer }); startCallConnectedTimer(); } catch (e) { document.getElementById('call-status-text').innerText = 'মাইক/ক্যামেরা চালু করা যায়নি।'; } }
         function startCallConnectedTimer() { document.getElementById('call-status-text').innerText = 'কথা বলুন (সংযুক্ত)'; const te = document.getElementById('call-timer'); te.classList.remove('hidden'); te.innerText = '00:00'; let sec = 0; clearInterval(callTimerInterval); callTimerInterval = setInterval(() => { sec++; te.innerText = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }, 1000); }
         async function flipCallCamera() {
             if (!callStream) return;
@@ -1207,6 +1236,37 @@
         function speakText(text) { if (!('speechSynthesis' in window)) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = (i18nDict[localStorage.getItem('nasmulLang') || 'bn'] || i18nDict.bn).speechLang; window.speechSynthesis.speak(u); }
         function triggerAIVoiceInput() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return alert('ভয়েস ইনপুট সাপোর্ট করে না।'); const s = document.getElementById('ai-mic-status'), rec = new SR(); rec.lang = (i18nDict[localStorage.getItem('nasmulLang') || 'bn'] || i18nDict.bn).speechLang; rec.onstart = () => s.classList.remove('hidden'); rec.onend = () => s.classList.add('hidden'); rec.onerror = () => s.classList.add('hidden'); rec.onresult = (e) => { document.getElementById('ai-prompt-input').value = e.results[0][0].transcript; generateAIContent(); }; rec.start(); }
 
+                function openImageEditorModal() { document.getElementById('image-editor-modal').classList.remove('hidden'); }
+        function loadImageToEditor(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = (ev) => { editorImg = new Image(); editorImg.onload = renderEditorCanvas; editorImg.src = ev.target.result; };
+            r.readAsDataURL(f);
+        }
+        function renderEditorCanvas() {
+            if (!editorImg) return;
+            const c = document.getElementById('imgEditorCanvas'), ctx = c.getContext('2d');
+            c.width = Math.min(editorImg.width, 800);
+            c.height = Math.round((c.width / editorImg.width) * editorImg.height);
+            const br = document.getElementById('ed-bright').value, ct = document.getElementById('ed-contrast').value, txt = document.getElementById('ed-text').value;
+            ctx.filter = `brightness(${br}%) contrast(${ct}%)`;
+            ctx.drawImage(editorImg, 0, 0, c.width, c.height);
+            ctx.filter = 'none';
+            if (txt) {
+                ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, c.height - 44, c.width, 44);
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(txt, c.width / 2, c.height - 15);
+            }
+        }
+        function downloadEditedImage() {
+            if (!editorImg) return alert('আগে একটি ছবি বাছুন।');
+            const url = document.getElementById('imgEditorCanvas').toDataURL('image/png');
+            const l = JSON.parse(localStorage.getItem('nasmulDownloads')) || [];
+            l.unshift({ id: Date.now(), title: `edited_${Date.now()}.png`, type: 'image', url, size: 'এডিট করা ছবি' });
+            try { localStorage.setItem('nasmulDownloads', JSON.stringify(l)); } catch (e) {}
+            renderDownloads();
+            const a = document.createElement('a'); a.href = url; a.download = 'nasmul_edited.png'; a.click();
+        }
         function openSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
         function changeAppLanguage(lang) { localStorage.setItem('nasmulLang', lang); applyLanguage(lang); }
         const extraLangSpeech = { ur: 'ur-PK', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ru: 'ru-RU', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', tr: 'tr-TR', id: 'id-ID', ms: 'ms-MY', it: 'it-IT', th: 'th-TH', vi: 'vi-VN', fa: 'fa-IR' };
