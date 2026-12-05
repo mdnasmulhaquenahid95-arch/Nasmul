@@ -98,7 +98,43 @@ DEFAULT_NOTIFS = {
 }
 
 
+
+DATABASE_URL = os.environ.get("DATABASE_URL")
+
+
+def _pg_conn():
+    if not DATABASE_URL:
+        return None
+    import psycopg2
+    return psycopg2.connect(DATABASE_URL)
+
+
+def _init_pg():
+    conn = _pg_conn()
+    if not conn:
+        return
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("CREATE TABLE IF NOT EXISTS nasmul_state (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+    finally:
+        conn.close()
+
+
 def load_db():
+    if DATABASE_URL:
+        try:
+            _init_pg()
+            conn = _pg_conn()
+            with conn.cursor() as cur:
+                cur.execute("SELECT payload FROM nasmul_state WHERE id='main'")
+                row = cur.fetchone()
+            conn.close()
+            if row:
+                data = json.loads(row[0])
+                return data.get("users", DEFAULT_USERS), data.get("posts", DEFAULT_POSTS), data.get("notifs", DEFAULT_NOTIFS)
+        except Exception:
+            pass
     if os.path.exists(DB_FILE):
         try:
             with open(DB_FILE, "r", encoding="utf-8") as f:
@@ -110,9 +146,24 @@ def load_db():
 
 
 def save_db():
+    payload_str = json.dumps({"users": USERS_DB, "posts": POSTS_DB, "notifs": NOTIFS_DB}, ensure_ascii=False)
+    if DATABASE_URL:
+        try:
+            _init_pg()
+            conn = _pg_conn()
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "INSERT INTO nasmul_state (id, payload) VALUES ('main', %s) "
+                        "ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload",
+                        (payload_str,),
+                    )
+            conn.close()
+        except Exception:
+            pass
     try:
         with open(DB_FILE, "w", encoding="utf-8") as f:
-            json.dump({"users": USERS_DB, "posts": POSTS_DB, "notifs": NOTIFS_DB}, f, ensure_ascii=False)
+            f.write(payload_str)
     except Exception:
         pass
 
@@ -191,10 +242,70 @@ def upload_media_file():
     f = request.files.get("file")
     if not f or not f.filename:
         return jsonify({"ok": False, "error": "কোনো ফাইল পাওয়া যায়নি।"}), 400
+
+    cloud_name = os.environ.get("CLOUDINARY_CLOUD_NAME")
+    upload_preset = os.environ.get("CLOUDINARY_UPLOAD_PRESET")
+    if cloud_name and upload_preset:
+        try:
+            r = requests.post(
+                f"https://api.cloudinary.com/v1_1/{cloud_name}/auto/upload",
+                data={"upload_preset": upload_preset},
+                files={"file": (f.filename, f.read(), f.mimetype or "application/octet-stream")},
+                timeout=30,
+            )
+            if r.status_code in (200, 201):
+                return jsonify({"ok": True, "url": r.json().get("secure_url"), "name": f.filename})
+        except Exception:
+            pass
+
     ext = os.path.splitext(f.filename)[1].lower()
     safe_name = f"{int(time.time() * 1000)}_{secrets.token_hex(4)}{ext}"
     f.save(os.path.join(UPLOAD_DIR, safe_name))
     return jsonify({"ok": True, "url": f"/uploads/{safe_name}", "name": f.filename})
+
+
+@app.route("/api/turn-config", methods=["GET"])
+def turn_config():
+    servers = [
+        {"urls": "stun:stun.l.google.com:19302"},
+        {"urls": "stun:stun1.l.google.com:19302"},
+    ]
+    turn_url = os.environ.get("TURN_URL")
+    turn_user = os.environ.get("TURN_USERNAME")
+    turn_cred = os.environ.get("TURN_CREDENTIAL")
+    if turn_url:
+        entry = {"urls": turn_url}
+        if turn_user and turn_cred:
+            entry["username"] = turn_user
+            entry["credential"] = turn_cred
+        servers.append(entry)
+    return jsonify({"iceServers": servers})
+
+
+@app.route("/api/ai/edit-image", methods=["POST"])
+def ai_edit_image():
+    if not client:
+        return jsonify({"ok": False, "error": "GEMINI_API_KEY সেট করা নেই।"}), 400
+    f = request.files.get("file")
+    prompt = (request.form.get("prompt") or "Enhance this image").strip()
+    if not f:
+        return jsonify({"ok": False, "error": "একটি ছবি আপলোড করুন।"}), 400
+    try:
+        import base64
+        fb = f.read()
+        resp = client.models.generate_content(
+            model="gemini-2.5-flash-image",
+            contents=[types.Part.from_bytes(data=fb, mime_type=f.mimetype or "image/png"), prompt],
+        )
+        for cand in (resp.candidates or []):
+            for part in (cand.content.parts or []):
+                if getattr(part, "inline_data", None) and part.inline_data.data:
+                    b64 = base64.b64encode(part.inline_data.data).decode("utf-8")
+                    mime = part.inline_data.mime_type or "image/png"
+                    return jsonify({"ok": True, "data_url": f"data:{mime};base64,{b64}"})
+        return jsonify({"ok": False, "error": "এই API কী-তে AI ইমেজ এডিট অনুমোদিত নয়—ম্যানুয়াল এডিটর ব্যবহার করুন।"}), 400
+    except Exception as e:
+        return jsonify({"ok": False, "error": f"AI ইমেজ এডিট করা যায়নি: {str(e)}"}), 400
 
 
 @app.route("/uploads/<path:filename>")
